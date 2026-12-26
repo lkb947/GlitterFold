@@ -1,0 +1,39 @@
+# 依赖
+node_modules/
+
+# 构建与打包产物
+out/
+release/
+release-*/
+dist/
+.vite/
+*.tsbuildinfo
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db
+
+# 测试与 E2E 运行产物
+test-results/
+playwright-report/
+coverage/
+tests/.userdata*/
+tests/.tmp-*/
+tests/*.png
+tests/e2e-errors.txt
+tests/smoke-errors.txt
+tests/electron-check-out.txt
+
+# 临时调试脚本（手工 E2E 保留 smoke.mjs、e2e-main.mjs、e2e-manage.mjs、e2e-editor.mjs）
+tests/e2e-code.mjs
+tests/e2e-drag.mjs
+tests/e2e-drag2.mjs
+tests/e2e-edges.mjs
+tests/e2e-fold.mjs
+tests/e2e-login-window.mjs
+tests/electron-check.cjs
+
+# 个人数据：eDiary 日记本，避免误提交
+*.edf
+*.edf.bak
