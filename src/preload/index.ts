@@ -27,7 +27,9 @@ const api: GlitterFoldApi = {
     trashDocument: (id) => invoke('workspace:trashDocument', id),
     restoreDocument: (id) => invoke('workspace:restoreDocument', id),
     purgeDocument: (id) => invoke('workspace:purgeDocument', id),
-    search: (query) => invoke('workspace:search', query)
+    search: (query) => invoke('workspace:search', query),
+    contentToMarkdown: (content: PMDoc) => invoke('workspace:contentToMarkdown', content),
+    markdownToContent: (markdown: string) => invoke('workspace:markdownToContent', markdown)
   },
   assets: {
     pickImages: () => invoke('assets:pickImages'),

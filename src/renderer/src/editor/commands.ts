@@ -537,3 +537,71 @@ export function insertParsedNodesAfterActive(editor: Editor, nodesJson: any[]): 
   view.dispatch(tr.scrollIntoView())
   return true
 }
+
+const CODE_LANG_ALIASES: Record<string, string> = {
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  ts: 'typescript',
+  tsx: 'typescript',
+  py: 'python',
+  python3: 'python',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  yml: 'yaml',
+  html: 'xml',
+  htm: 'xml',
+  svg: 'xml',
+  'c++': 'cpp',
+  cc: 'cpp',
+  hpp: 'cpp',
+  cs: 'csharp',
+  md: 'markdown',
+  rb: 'ruby',
+  rs: 'rust',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  golang: 'go',
+  jsonc: 'json'
+}
+
+export function normalizeCodeLanguage(raw: string | null | undefined): string | null {
+  const value = String(raw ?? '').trim().toLowerCase()
+  if (!value) return null
+  return CODE_LANG_ALIASES[value] ?? value
+}
+
+/** 在普通大纲节点里输入 ```lang 后按 Enter：转换为对应语言的代码块 */
+export function handleCodeFenceEnter(view: EditorView): boolean {
+  const { state } = view
+  if (!state.selection.empty) return false
+  const ctx = findOutlineContext(state.selection.$from)
+  if (!ctx || ctx.bodyType !== 'outlineBody') return false
+  const text = ctx.body.textContent.trim()
+  const m = /^(?:```|~~~)\s*([A-Za-z0-9_+#.-]*)$/.exec(text)
+  if (!m) return false
+  const language = normalizeCodeLanguage(m[1])
+  const code = state.schema.nodes.codeBlock.create({ language }, [])
+  const tr = state.tr.replaceWith(ctx.bodyPos, ctx.bodyPos + ctx.body.nodeSize, code)
+  tr.setNodeMarkup(ctx.pos, undefined, { ...ctx.node.attrs, kind: 'code' })
+  tr.setSelection(TextSelection.near(tr.doc.resolve(ctx.bodyPos + 1)))
+  view.dispatch(tr.scrollIntoView())
+  return true
+}
+
+/** 在普通大纲节点开头输入 "> "：转换为引用节点 */
+export function handleMarkdownQuoteShortcut(view: EditorView): boolean {
+  const { state } = view
+  if (!state.selection.empty) return false
+  const ctx = findOutlineContext(state.selection.$from)
+  if (!ctx || ctx.bodyType !== 'outlineBody') return false
+  if (ctx.body.textContent !== '>') return false
+  const quote = state.schema.nodes.quoteBody.create(null, [])
+  const tr = state.tr.replaceWith(ctx.bodyPos, ctx.bodyPos + ctx.body.nodeSize, quote)
+  tr.setNodeMarkup(ctx.pos, undefined, { ...ctx.node.attrs, kind: 'quote' })
+  tr.setSelection(TextSelection.near(tr.doc.resolve(ctx.bodyPos + 1)))
+  view.dispatch(tr.scrollIntoView())
+  return true
+}

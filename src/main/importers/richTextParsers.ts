@@ -33,6 +33,25 @@ export interface OutlineParseResult {
 
 const STANDALONE_IMAGE_RE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/
 
+function parseMarkdownTableBlock(raw: string): PMNode | null {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length < 2) return null
+  if (!lines.every((line) => line.startsWith('|') && line.endsWith('|'))) return null
+  const sepRe = /^\|(?:\s*:?-{2,}:?\s*\|)+$/
+  if (!lines.some((line) => sepRe.test(line))) return null
+  const splitRow = (line: string): string[] =>
+    line
+      .slice(1, -1)
+      .split(/(?<!\\)\|/)
+      .map((cell) => cell.trim().replace(/\\\|/g, '|'))
+  const rows = lines.filter((line) => !sepRe.test(line)).map(splitRow)
+  if (!rows.length) return null
+  return makeTableOutline(tableFromStrings(rows, true))
+}
+
 function standaloneImageMatch(text: string): { alt: string; src: string } | null {
   const m = STANDALONE_IMAGE_RE.exec(text.trim())
   return m ? { alt: m[1], src: m[2] } : null
@@ -90,7 +109,20 @@ function listItemToNodes(item: any, opts: OutlineParseOptions): PMNode[] {
   }
   for (const sub of tokens) {
     if (sub.type === 'text' || sub.type === 'paragraph') {
-      addTextPart(String(sub.text ?? ''))
+      const raw = String(sub.text ?? '')
+      const tableNode = parseMarkdownTableBlock(raw)
+      if (tableNode) {
+        if (!first) first = tableNode
+        else extra.push(tableNode)
+        continue
+      }
+      addTextPart(raw)
+      continue
+    }
+    if (sub.type === 'table') {
+      const subNodes = tokensToOutline([sub], opts)
+      if (!first) first = subNodes[0] ?? null
+      else extra.push(...subNodes)
       continue
     }
     if (sub.type === 'list' || sub.type === 'blockquote') {

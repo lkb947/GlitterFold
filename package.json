@@ -1,6 +1,6 @@
 {
   "name": "glitterfold",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "拾光折 - 本地大纲笔记与日记，支持从幕布和 eDiary 导入",
   "author": "GlitterFold",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-code-block-lowlight": "^3.35.3",
     "@tiptap/extension-color": "^3.35.3",
     "@tiptap/extension-highlight": "^3.35.3",
     "@tiptap/extension-link": "^3.35.3",
@@ -26,6 +27,7 @@
     "@tiptap/starter-kit": "^3.35.3",
     "adm-zip": "^0.5.16",
     "fast-xml-parser": "^5.3.2",
+    "lowlight": "^3.3.0",
     "lucide-react": "^0.468.0",
     "marked": "^17.0.1",
     "node-html-parser": "^7.0.1",

@@ -8,8 +8,12 @@ import { Link } from '@tiptap/extension-link'
 import { TextStyle } from '@tiptap/extension-text-style'
 import { Color } from '@tiptap/extension-color'
 import { Highlight } from '@tiptap/extension-highlight'
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
+import { common, createLowlight } from 'lowlight'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import {
+  handleCodeFenceEnter,
+  handleMarkdownQuoteShortcut,
   handleOutlineBackspace,
   handleOutlineEnter,
   handleOutlineTab,
@@ -21,6 +25,15 @@ import {
   toggleFoldById,
   type DropPosition
 } from './commands'
+
+const lowlight = createLowlight(common)
+
+// 禁用内置 markdown 围栏输入规则：大纲结构里由 OutlineKeyboard 负责把节点连同 kind 一起转换
+const OutlineCodeBlock = CodeBlockLowlight.extend({
+  addInputRules() {
+    return []
+  }
+})
 
 export const OutlineDocument = TiptapNode.create({
   name: 'doc',
@@ -351,6 +364,7 @@ export const OutlineKeyboard = TiptapNode.create({
                 return insertSiblingAfterActive(view)
               }
               if (event.shiftKey || mod || event.altKey) return false
+              if (handleCodeFenceEnter(view)) return true
               return handleOutlineEnter(view)
             }
             if (event.key === 'Tab') {
@@ -368,7 +382,9 @@ export const OutlineKeyboard = TiptapNode.create({
             return false
           },
           handleTextInput(view, from, to, text) {
-            return handleTodoInputRule(view, from, to, text)
+            if (handleTodoInputRule(view, from, to, text)) return true
+            if (text === ' ' && handleMarkdownQuoteShortcut(view)) return true
+            return false
           }
         }
       })
@@ -390,7 +406,13 @@ export function buildOutlineExtensions() {
       link: false,
       underline: false,
       trailingNode: false,
-      codeBlock: { languageClassPrefix: 'language-', HTMLAttributes: { class: 'outline-code' } }
+      codeBlock: false
+    }),
+    OutlineCodeBlock.configure({
+      lowlight,
+      defaultLanguage: null,
+      languageClassPrefix: 'language-',
+      HTMLAttributes: { class: 'outline-code' }
     }),
     OutlineDocument,
     OutlineNode,

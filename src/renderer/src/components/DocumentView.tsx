@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronDown,
   Download,
+  FileCode2,
   FileJson,
   FileText,
   FolderOpen,
@@ -22,6 +23,7 @@ import { folderPath, formatTime } from '../lib/tree'
 import { effectiveDiaryDate, formatDiaryDate } from '../lib/diary'
 import { OutlineEditor, type ActiveNodeInfo, type OutlineEditorHandle } from '../editor/OutlineEditor'
 import { MindMapView } from './MindMapView'
+import { MarkdownView, type MarkdownViewHandle } from './MarkdownView'
 import { TagEditor } from './TagEditor'
 
 export function DocumentView() {
@@ -41,13 +43,14 @@ export function DocumentView() {
   const confirmDialog = useAppStore((s) => s.confirmDialog)
   const toast = useAppStore((s) => s.toast)
 
-  const [viewMode, setViewMode] = useState<'outline' | 'map'>('outline')
+  const [viewMode, setViewMode] = useState<'outline' | 'map' | 'markdown'>('outline')
   const [activeNode, setActiveNode] = useState<ActiveNodeInfo | null>(null)
   const [noteOpen, setNoteOpen] = useState(false)
   const [noteFocusTick, setNoteFocusTick] = useState(0)
   const [moreOpen, setMoreOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const editorRef = useRef<OutlineEditorHandle | null>(null)
+  const markdownRef = useRef<MarkdownViewHandle | null>(null)
   const moreRef = useRef<HTMLDivElement>(null)
   const noteTextareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -59,7 +62,16 @@ export function DocumentView() {
   }, [doc?.id])
 
   useEffect(() => {
-    if (pendingFocusNodeId) setViewMode('outline')
+    if (!pendingFocusNodeId) return
+    if (viewMode === 'markdown') {
+      void (async () => {
+        await markdownRef.current?.flush()
+        setViewMode('outline')
+      })()
+    } else {
+      setViewMode('outline')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingFocusNodeId])
 
   useEffect(() => {
@@ -144,6 +156,14 @@ export function DocumentView() {
     setNoteOpen(false)
   }
 
+  const switchMode = async (mode: 'outline' | 'map' | 'markdown') => {
+    if (mode === viewMode) return
+    if (viewMode === 'markdown' && markdownRef.current) {
+      await markdownRef.current.flush()
+    }
+    setViewMode(mode)
+  }
+
   return (
     <div className="doc-view">
       <header className="doc-header">
@@ -221,13 +241,17 @@ export function DocumentView() {
         </div>
         <div className="doc-header-actions">
           <div className="segmented view-switch">
-            <button className={viewMode === 'outline' ? 'is-active' : ''} onClick={() => setViewMode('outline')}>
+            <button className={viewMode === 'outline' ? 'is-active' : ''} onClick={() => void switchMode('outline')}>
               <ListTree size={15} />
               大纲
             </button>
-            <button className={viewMode === 'map' ? 'is-active' : ''} onClick={() => setViewMode('map')}>
+            <button className={viewMode === 'map' ? 'is-active' : ''} onClick={() => void switchMode('map')}>
               <Waypoints size={15} />
               思维导图
+            </button>
+            <button className={viewMode === 'markdown' ? 'is-active' : ''} onClick={() => void switchMode('markdown')}>
+              <FileCode2 size={15} />
+              Markdown
             </button>
           </div>
           <button
@@ -277,7 +301,9 @@ export function DocumentView() {
 
       <div className={`doc-body ${noteOpen && viewMode === 'outline' ? 'with-note' : ''}`}>
         <div className="doc-main">
-          {viewMode === 'outline' ? (
+          {viewMode === 'markdown' ? (
+            <MarkdownView ref={markdownRef} docId={doc.id} content={doc.content} onApply={setActiveContent} />
+          ) : viewMode === 'outline' ? (
             <OutlineEditor
               key={doc.id}
               initialContent={doc.content}

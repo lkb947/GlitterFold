@@ -3451,3 +3451,287 @@ kbd {
   min-height: 120px;
   overflow-y: auto;
 }
+
+/* ------------------------------------------------------ 代码块高亮与 Markdown */
+.outline-code .hljs-comment,
+.outline-code .hljs-quote {
+  color: #8a9a93;
+  font-style: italic;
+}
+.outline-code .hljs-keyword,
+.outline-code .hljs-selector-tag,
+.outline-code .hljs-doctag,
+.outline-code .hljs-meta .hljs-keyword {
+  color: #ff9e64;
+}
+.outline-code .hljs-string,
+.outline-code .hljs-regexp,
+.outline-code .hljs-addition,
+.outline-code .hljs-attribute {
+  color: #9ece6a;
+}
+.outline-code .hljs-number,
+.outline-code .hljs-literal,
+.outline-code .hljs-symbol,
+.outline-code .hljs-bullet {
+  color: #e0af68;
+}
+.outline-code .hljs-title,
+.outline-code .hljs-section,
+.outline-code .hljs-title.function_,
+.outline-code .hljs-function .hljs-title {
+  color: #7aa2f7;
+}
+.outline-code .hljs-type,
+.outline-code .hljs-built_in,
+.outline-code .hljs-title.class_,
+.outline-code .hljs-class .hljs-title {
+  color: #2ac3de;
+}
+.outline-code .hljs-variable,
+.outline-code .hljs-template-variable,
+.outline-code .hljs-params,
+.outline-code .hljs-property,
+.outline-code .hljs-attr {
+  color: #c0caf5;
+}
+.outline-code .hljs-meta,
+.outline-code .hljs-tag,
+.outline-code .hljs-name,
+.outline-code .hljs-selector-id,
+.outline-code .hljs-selector-class {
+  color: #bb9af7;
+}
+.outline-code .hljs-emphasis {
+  font-style: italic;
+}
+.outline-code .hljs-strong {
+  font-weight: 700;
+}
+.outline-editor.code-wrap .outline-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-tools {
+  gap: 4px;
+}
+.code-lang-select {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper, #fffefb);
+  color: var(--ink);
+  font-size: 12.5px;
+  padding: 0 6px;
+  outline: none;
+  cursor: pointer;
+}
+.code-lang-select:focus {
+  border-color: var(--accent);
+}
+
+/* Markdown 编辑模式 */
+.markdown-view {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px 12px;
+  gap: 10px;
+  background: var(--bg-panel, #f8f6f2);
+}
+.markdown-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.markdown-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-soft, #6b6f6c);
+}
+.markdown-bar-info strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.markdown-panes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.markdown-source {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: var(--paper, #fffefb);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.markdown-source:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(47, 93, 80, 0.12);
+}
+.markdown-preview-wrap {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper, #fffefb);
+}
+.markdown-preview {
+  padding: 18px 22px 28px;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.markdown-preview > :first-child {
+  margin-top: 0;
+}
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4 {
+  margin: 1.2em 0 0.5em;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.markdown-preview h1 {
+  font-size: 1.65em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.markdown-preview h2 {
+  font-size: 1.35em;
+}
+.markdown-preview h3 {
+  font-size: 1.15em;
+}
+.markdown-preview p {
+  margin: 0.7em 0;
+}
+.markdown-preview ul,
+.markdown-preview ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+.markdown-preview li {
+  margin: 0.25em 0;
+}
+.markdown-preview li > input[type='checkbox'] {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.markdown-preview blockquote {
+  margin: 0.8em 0;
+  padding: 6px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-faint, #eef4f1);
+  border-radius: 0 8px 8px 0;
+  color: var(--ink-soft);
+}
+.markdown-preview blockquote.md-note {
+  border-left-color: #c9a45c;
+  background: #faf4e6;
+}
+.markdown-preview blockquote.md-note::before {
+  content: '备注';
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9a7430;
+  background: #f1e3c4;
+  border-radius: 999px;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+.markdown-preview code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: rgba(47, 93, 80, 0.08);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.markdown-preview pre {
+  margin: 0.9em 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #222b28;
+  color: #e7efe9;
+  overflow-x: auto;
+}
+.markdown-preview pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.markdown-preview table {
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  width: 100%;
+  font-size: 13.5px;
+}
+.markdown-preview th,
+.markdown-preview td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+}
+.markdown-preview th {
+  background: var(--bg);
+  font-weight: 600;
+}
+.markdown-preview img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.markdown-preview a {
+  color: var(--accent-strong, #23483e);
+  text-decoration: underline;
+}
+.markdown-preview hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.2em 0;
+}
+.markdown-preview-empty {
+  padding: 24px;
+  color: var(--ink-faint, #9a9d97);
+  font-size: 13px;
+}
+.markdown-hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-soft, #8a8d88);
+}
+.markdown-hint code {
+  font-family: var(--mono);
+  background: rgba(47, 93, 80, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+@media (max-width: 1080px) {
+  .markdown-panes {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}

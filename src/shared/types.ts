@@ -243,6 +243,8 @@ export interface GlitterFoldApi {
     restoreDocument(id: string): Promise<void>
     purgeDocument(id: string): Promise<void>
     search(query: string): Promise<SearchHit[]>
+    contentToMarkdown(content: PMDoc): Promise<string>
+    markdownToContent(markdown: string): Promise<{ content: PMDoc; warnings: string[] }>
   }
   assets: {
     pickImages(): Promise<AssetRecord[]>

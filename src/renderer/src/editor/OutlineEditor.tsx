@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Code,
   Code2,
+  Copy,
   Highlighter,
   ImagePlus,
   Italic,
@@ -21,7 +22,8 @@ import {
   Table2,
   Trash2,
   Underline as UnderlineIcon,
-  Undo2
+  Undo2,
+  WrapText
 } from 'lucide-react'
 import type { PMDoc } from '@shared/types'
 import { makeTextOutline, parseIndentedOutline } from '@shared/outline'
@@ -65,6 +67,64 @@ interface OutlineEditorProps {
 
 const TEXT_COLORS = ['#1f2328', '#c92a2a', '#e8590c', '#2b8a3e', '#1864ab', '#6741d9', '#a61e4d', '#868e96']
 const HIGHLIGHT_COLORS = ['#fff3a3', '#ffd8a8', '#d3f9d8', '#d0ebff', '#e5dbff', '#ffdeeb', '#e9ecef']
+
+const CODE_LANGUAGES: { value: string; label: string }[] = [
+  { value: '', label: '纯文本' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'c', label: 'C' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'csharp', label: 'C#' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'php', label: 'PHP' },
+  { value: 'ruby', label: 'Ruby' },
+  { value: 'swift', label: 'Swift' },
+  { value: 'kotlin', label: 'Kotlin' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'bash', label: 'Shell / Bash' },
+  { value: 'json', label: 'JSON' },
+  { value: 'yaml', label: 'YAML' },
+  { value: 'xml', label: 'HTML / XML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'scss', label: 'SCSS' },
+  { value: 'markdown', label: 'Markdown' },
+  { value: 'diff', label: 'Diff' }
+]
+
+const MARKDOWN_PASTE_RE = /^(?:#{1,6}\s|```|~~~|>\s|\s*(?:[-*+]|\d+[.)])\s|\s*\|.+\|\s*$)/m
+
+function looksLikeMarkdown(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed || !trimmed.includes('\n')) return false
+  return MARKDOWN_PASTE_RE.test(trimmed)
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to execCommand
+  }
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(ta)
+    return ok
+  } catch {
+    return false
+  }
+}
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -115,6 +175,7 @@ export function OutlineEditor({
 
   const [, forceRender] = useReducer((x: number) => x + 1, 0)
   const [palette, setPalette] = useState<'color' | 'highlight' | null>(null)
+  const [codeWrap, setCodeWrap] = useState(() => localStorage.getItem('gf-code-wrap') === '1')
   const toolbarRef = useRef<HTMLDivElement>(null)
 
   const editor = useEditor({
@@ -155,6 +216,18 @@ export function OutlineEditor({
           } else {
             insertParsedNodesAfterActive(ed, [makeTextOutline(text)] as any)
           }
+          return true
+        }
+        if (looksLikeMarkdown(text)) {
+          void (async () => {
+            try {
+              const res = await window.glitterfold.workspace.markdownToContent(text)
+              const nodes = res.content.content ?? []
+              if (nodes.length) insertParsedNodesAfterActive(ed, nodes as any)
+            } catch (err) {
+              useAppStore.getState().toast(`解析 Markdown 失败：${errorMessage(err)}`, 'error')
+            }
+          })()
           return true
         }
         const nodes = parseIndentedOutline(text)
@@ -244,6 +317,8 @@ export function OutlineEditor({
   const activeChecked = ctx?.node.attrs?.checked ?? null
   const inTable = ctx?.bodyType === 'table'
   const inCode = ctx?.bodyType === 'codeBlock'
+  const activeLanguage = inCode ? String(editor.getAttributes('codeBlock').language || '') : ''
+  const codeText = inCode && ctx ? ctx.body.textContent : ''
   const linkHref = String(editor.getAttributes('link').href || '')
 
   const editLink = async () => {
@@ -286,7 +361,7 @@ export function OutlineEditor({
   const btn = (active: boolean) => `tool-btn ${active ? 'is-active' : ''}`
 
   return (
-    <div className="outline-editor">
+    <div className={`outline-editor ${codeWrap ? 'code-wrap' : ''}`}>
       <div
         className="editor-toolbar"
         ref={toolbarRef}
@@ -437,6 +512,56 @@ export function OutlineEditor({
             <ImagePlus size={16} />
           </button>
         </div>
+        {inCode ? (
+          <>
+            <div className="tool-sep" />
+            <div className="tool-group code-tools">
+              <select
+                className="code-lang-select"
+                title="代码语言（用于语法高亮）"
+                value={CODE_LANGUAGES.some((l) => l.value === activeLanguage) ? activeLanguage : activeLanguage || ''}
+                onChange={(e) => {
+                  const value = e.target.value
+                  editor.chain().focus().updateAttributes('codeBlock', { language: value || null }).run()
+                }}
+              >
+                {CODE_LANGUAGES.map((lang) => (
+                  <option key={lang.value} value={lang.value}>
+                    {lang.label}
+                  </option>
+                ))}
+                {activeLanguage && !CODE_LANGUAGES.some((l) => l.value === activeLanguage) ? (
+                  <option value={activeLanguage}>{activeLanguage}</option>
+                ) : null}
+              </select>
+              <button
+                className={btn(codeWrap)}
+                title={codeWrap ? '关闭自动换行' : '开启自动换行'}
+                onClick={() => {
+                  setCodeWrap((prev) => {
+                    const next = !prev
+                    localStorage.setItem('gf-code-wrap', next ? '1' : '0')
+                    return next
+                  })
+                }}
+              >
+                <WrapText size={16} />
+              </button>
+              <button
+                className="tool-btn"
+                title="复制代码"
+                onClick={() => {
+                  void (async () => {
+                    const ok = await copyText(codeText)
+                    toast(ok ? '已复制代码' : '复制失败', ok ? 'success' : 'error')
+                  })()
+                }}
+              >
+                <Copy size={16} />
+              </button>
+            </div>
+          </>
+        ) : null}
         <div className="tool-spacer" />
         <button className="tool-btn tool-danger" title="删除当前节点" onClick={() => deleteActiveOutline(editor)}>
           <Trash2 size={16} />
@@ -456,6 +581,8 @@ export function OutlineEditor({
         <span><kbd>Alt ↑↓</kbd> 移动</span>
         <span><kbd>Ctrl Enter</kbd> 下方新节点</span>
         <span><kbd>[] + 空格</kbd> 待办</span>
+        <span><kbd>```</kbd> + Enter 代码块</span>
+        <span><kbd>&gt; + 空格</kbd> 引用</span>
       </div>
     </div>
   )

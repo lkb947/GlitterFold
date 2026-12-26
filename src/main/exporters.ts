@@ -70,11 +70,16 @@ function defaultImagePath(node: PMNode): string {
   return id ? `assets/${id}` : alt
 }
 
+interface RenderMarkdownOptions {
+  noteCallout?: boolean
+}
+
 function renderMarkdownNodes(
   nodes: PMNode[] | undefined,
   depth: number,
   lines: string[],
-  assetLinker?: AssetLinker
+  assetLinker?: AssetLinker,
+  opts: RenderMarkdownOptions = {}
 ): void {
   const indent = '  '.repeat(depth)
   for (const node of nodes ?? []) {
@@ -130,12 +135,13 @@ function renderMarkdownNodes(
 
     const note = String(node.attrs?.note || '').trim()
     if (note) {
+      if (opts.noteCallout) lines.push(`${indent}  > [!NOTE]`)
       for (const noteLine of note.split(/\r?\n/)) {
         lines.push(`${indent}  > ${noteLine}`)
       }
     }
     const children = getOutlineChildren(node)
-    if (children.length) renderMarkdownNodes(children, depth + 1, lines, assetLinker)
+    if (children.length) renderMarkdownNodes(children, depth + 1, lines, assetLinker, opts)
   }
 }
 
@@ -146,6 +152,18 @@ export function exportDocumentToMarkdown(
 ): string {
   const lines: string[] = [`# ${title || doc.title}`, '']
   renderMarkdownNodes(doc.content.content, 0, lines, assetLinker)
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`
+}
+
+export function contentToEditableMarkdown(content: PMDoc): string {
+  const lines: string[] = []
+  renderMarkdownNodes(
+    content.content,
+    0,
+    lines,
+    (assetId) => `asset://local/${encodeURIComponent(assetId)}`,
+    { noteCallout: true }
+  )
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`
 }
 

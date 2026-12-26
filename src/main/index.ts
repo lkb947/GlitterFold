@@ -27,6 +27,7 @@ import {
 import { assetFilePath, getAsset, saveImageBase64, saveImageFile } from './assets'
 import {
   backupRootFrom,
+  contentToEditableMarkdown,
   createBackupZip,
   defaultExportName,
   ensureDailyBackup,
@@ -50,6 +51,7 @@ import {
 } from './importers/mubuImporter'
 import { importExportFiles } from './importers/fileImporter'
 import { importEdiaryExports } from './importers/ediaryFiles'
+import { markdownToEditableContent } from './markdownEdit'
 import {
   cancelEdiaryJob,
   fetchEdiaryTree,
@@ -163,6 +165,8 @@ function registerIpc(): void {
   ipcMain.handle('workspace:restoreDocument', (_e, id: string) => restoreDocument(id))
   ipcMain.handle('workspace:purgeDocument', (_e, id: string) => purgeDocument(id))
   ipcMain.handle('workspace:search', (_e, query: string) => searchDocuments(query))
+  ipcMain.handle('workspace:contentToMarkdown', (_e, content: PMDoc) => contentToEditableMarkdown(content))
+  ipcMain.handle('workspace:markdownToContent', (_e, markdown: string) => markdownToEditableContent(String(markdown ?? '')))
 
   ipcMain.on('workspace:saveSync', (event, id: string, content: PMDoc, title: string) => {
     try {
