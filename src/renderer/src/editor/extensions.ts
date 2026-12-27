@@ -3,6 +3,7 @@ import type { NodeView } from '@tiptap/pm/view'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { resolveAssetSrc } from '../lib/assetUrl'
+import { normalizePastedSlice } from './clipboard'
 import StarterKit from '@tiptap/starter-kit'
 import { Underline } from '@tiptap/extension-underline'
 import { Link } from '@tiptap/extension-link'
@@ -393,6 +394,22 @@ export const OutlineKeyboard = TiptapNode.create({
   }
 })
 
+export const OutlinePasteNormalizer = TiptapNode.create({
+  name: 'outlinePasteNormalizer',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('outline-paste-normalizer'),
+        props: {
+          transformPasted(slice, view) {
+            return normalizePastedSlice(slice, view.state.schema)
+          }
+        }
+      })
+    ]
+  }
+})
+
 export function buildOutlineExtensions() {
   return [
     StarterKit.configure({
@@ -421,6 +438,7 @@ export function buildOutlineExtensions() {
     QuoteBody,
     ImageBlock,
     OutlineKeyboard,
+    OutlinePasteNormalizer,
     Underline,
     Link.configure({ openOnClick: false, autolink: true, linkOnPaste: false }),
     TextStyle,

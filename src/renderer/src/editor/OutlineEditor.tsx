@@ -32,6 +32,13 @@ import type { PMDoc } from '@shared/types'
 import { makeTextOutline, parseIndentedOutline } from '@shared/outline'
 import { buildOutlineExtensions } from './extensions'
 import {
+  clipboardHasOutlineHtml,
+  handleOutlineClipboardCopy,
+  insertOutlineSlice,
+  readOutlineClipboardPayload,
+  sliceFromClipboardJson
+} from './clipboard'
+import {
   convertActiveToCode,
   convertActiveToQuote,
   cycleActiveTodo,
@@ -192,6 +199,10 @@ export function OutlineEditor({
         class: 'gf-editor',
         spellcheck: 'false'
       },
+      handleDOMEvents: {
+        copy: (view, event) => handleOutlineClipboardCopy(view, event as ClipboardEvent, false),
+        cut: (view, event) => handleOutlineClipboardCopy(view, event as ClipboardEvent, true)
+      },
       handlePaste(view, event) {
         const ed = editorRef.current
         const clipboard = event.clipboardData
@@ -211,6 +222,18 @@ export function OutlineEditor({
             }
           })()
           return true
+        }
+        const richPayload = readOutlineClipboardPayload(clipboard)
+        if (richPayload) {
+          const pasted = sliceFromClipboardJson(view.state.schema, richPayload)
+          if (pasted && insertOutlineSlice(ed, pasted)) {
+            event.preventDefault()
+            return true
+          }
+        }
+        if (clipboardHasOutlineHtml(clipboard)) {
+          // 交给 ProseMirror 按 HTML 解析结构，保留加粗、颜色、高亮、链接等行内样式
+          return false
         }
         const text = clipboard.getData('text/plain')
         if (!text) return false

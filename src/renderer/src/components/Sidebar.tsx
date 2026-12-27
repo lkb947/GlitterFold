@@ -12,6 +12,7 @@ import {
   FolderPlus,
   PanelLeftClose,
   PanelLeftOpen,
+  Merge,
   Pencil,
   PenLine,
   Search,
@@ -40,6 +41,7 @@ interface SidebarProps {
   onOpenSearch: () => void
   onOpenImport: () => void
   onOpenSettings: () => void
+  onOpenMerge: () => void
 }
 
 type MoveTarget =
@@ -141,7 +143,14 @@ function MoveDialog({ target, onClose }: { target: MoveTarget; onClose: () => vo
   )
 }
 
-export function Sidebar({ collapsed, onToggleCollapse, onOpenSearch, onOpenImport, onOpenSettings }: SidebarProps) {
+export function Sidebar({
+  collapsed,
+  onToggleCollapse,
+  onOpenSearch,
+  onOpenImport,
+  onOpenSettings,
+  onOpenMerge
+}: SidebarProps) {
   const folders = useAppStore((s) => s.folders)
   const docs = useAppStore((s) => s.docs)
   const selectedDocId = useAppStore((s) => s.selectedDocId)
@@ -406,6 +415,9 @@ export function Sidebar({ collapsed, onToggleCollapse, onOpenSearch, onOpenImpor
         <button className="side-icon-btn" title="新建文档" onClick={() => void createDoc(activeDoc?.folderId ?? null)}>
           <FilePlus2 size={18} />
         </button>
+        <button className="side-icon-btn" title="合并笔记" onClick={onOpenMerge}>
+          <Merge size={18} />
+        </button>
         <button className="side-icon-btn" title="日记" onClick={() => void showDiary()}>
           <BookOpen size={18} />
         </button>
@@ -500,6 +512,9 @@ export function Sidebar({ collapsed, onToggleCollapse, onOpenSearch, onOpenImpor
         <div className="section-head">
           <span>我的文档</span>
           <span className="section-tools">
+            <button className="mini-btn" title="合并笔记" aria-label="合并笔记" onClick={onOpenMerge}>
+              <Merge size={14} />
+            </button>
             <button className="mini-btn" title="新建文件夹" onClick={() => void createFolder(null)}>
               <FolderPlus size={14} />
             </button>

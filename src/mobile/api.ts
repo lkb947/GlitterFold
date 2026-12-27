@@ -38,7 +38,7 @@ import { MobileSqliteDriver } from './sqliteDriver'
 
 declare const __GF_APP_VERSION__: string
 
-const APP_VERSION = typeof __GF_APP_VERSION__ === 'string' ? __GF_APP_VERSION__ : '1.2.0'
+const APP_VERSION = typeof __GF_APP_VERSION__ === 'string' ? __GF_APP_VERSION__ : '1.3.0'
 
 const assetUrlMap = new Map<string, string>()
 
@@ -228,6 +228,7 @@ function buildApi(repo: WorkspaceRepo, service: AssetService): GlitterFoldApi {
       trashDocument: (id) => repo.trashDocument(id),
       restoreDocument: (id) => repo.restoreDocument(id),
       purgeDocument: (id) => repo.purgeDocument(id),
+      mergeDocuments: (input) => repo.mergeDocuments(input),
       search: (query): Promise<SearchHit[]> => repo.searchDocuments(query),
       contentToMarkdown: async (content: PMDoc) => contentToEditableMarkdown(content),
       markdownToContent: async (markdown: string) => markdownToEditableContent(markdown)

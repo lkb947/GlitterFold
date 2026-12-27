@@ -8,6 +8,7 @@ import type {
   DocumentMetaPatch,
   DocumentRecord,
   FolderRecord,
+  MergeDocumentsInput,
   PMDoc,
   SaveDocumentResult,
   SearchHit
@@ -220,6 +221,10 @@ export async function restoreDocument(id: string): Promise<void> {
 
 export async function purgeDocument(id: string): Promise<void> {
   return getRepo().purgeDocument(id)
+}
+
+export async function mergeDocuments(input: MergeDocumentsInput): Promise<DocumentRecord> {
+  return getRepo().mergeDocuments(input)
 }
 
 export async function searchDocuments(query: string): Promise<SearchHit[]> {

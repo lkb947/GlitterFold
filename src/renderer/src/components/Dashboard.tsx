@@ -9,6 +9,7 @@ import {
   FileText,
   Folder,
   ListTree,
+  Merge,
   PenLine,
   Search,
   ShieldCheck,
@@ -24,9 +25,10 @@ import { isMobilePlatform } from '../platform'
 interface DashboardProps {
   onOpenImport: () => void
   onOpenSearch: () => void
+  onOpenMerge: () => void
 }
 
-export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
+export function Dashboard({ onOpenImport, onOpenSearch, onOpenMerge }: DashboardProps) {
   const mobile = isMobilePlatform()
   const docs = useAppStore((s) => s.docs)
   const folders = useAppStore((s) => s.folders)
@@ -227,7 +229,13 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
                   <Clock size={16} />
                   最近
                 </h2>
-                <span>{recent.length} 篇</span>
+                <div className="dash-head-tools">
+                  <span>{recent.length} 篇</span>
+                  <button className="btn btn-ghost btn-small" onClick={onOpenMerge}>
+                    <Merge size={14} />
+                    合并笔记
+                  </button>
+                </div>
               </div>
               <div className="doc-cards">
                 {recent.map((doc) => {

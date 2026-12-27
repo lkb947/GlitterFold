@@ -224,6 +224,13 @@ export interface FileImportReport {
   firstDocId: string | null
 }
 
+export interface MergeDocumentsInput {
+  documentIds: string[]
+  title?: string
+  folderId?: string | null
+  trashSources?: boolean
+}
+
 export interface GlitterFoldApi {
   workspace: {
     bootstrap(): Promise<BootstrapData>
@@ -242,6 +249,7 @@ export interface GlitterFoldApi {
     trashDocument(id: string): Promise<void>
     restoreDocument(id: string): Promise<void>
     purgeDocument(id: string): Promise<void>
+    mergeDocuments(input: MergeDocumentsInput): Promise<DocumentRecord>
     search(query: string): Promise<SearchHit[]>
     contentToMarkdown(content: PMDoc): Promise<string>
     markdownToContent(markdown: string): Promise<{ content: PMDoc; warnings: string[] }>

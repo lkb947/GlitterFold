@@ -183,6 +183,38 @@ export function isOutlineNode(value: unknown): value is PMNode {
   return Boolean(value && typeof value === 'object' && (value as PMNode).type === 'outlineNode')
 }
 
+export interface CloneOutlineOptions {
+  freshIds?: boolean
+  unfold?: boolean
+}
+
+function cloneNodeDeep(node: PMNode, options: CloneOutlineOptions): PMNode {
+  const copy: PMNode = { ...node }
+  if (node.attrs) copy.attrs = { ...node.attrs }
+  if (node.marks) {
+    copy.marks = node.marks.map((mark) => ({
+      type: mark.type,
+      ...(mark.attrs ? { attrs: { ...mark.attrs } } : {})
+    }))
+  }
+  if (node.type === 'outlineNode') {
+    copy.attrs = { ...(copy.attrs ?? {}) }
+    if (options.freshIds !== false) copy.attrs.id = uid()
+    if (options.unfold !== false) copy.attrs.folded = false
+  }
+  if (node.content) copy.content = node.content.map((child) => cloneNodeDeep(child, options))
+  return copy
+}
+
+/** 深拷贝大纲节点（含行内标记、表格、图片等全部属性），默认刷新节点 ID 并展开 */
+export function cloneOutlineNodes(nodes: PMNode[] | undefined, options: CloneOutlineOptions = {}): PMNode[] {
+  return (nodes ?? []).map((node) => cloneNodeDeep(node, options))
+}
+
+export function cloneOutlineNode(node: PMNode, options: CloneOutlineOptions = {}): PMNode {
+  return cloneNodeDeep(node, options)
+}
+
 export function plainTextFromInline(nodes: PMNode[] | undefined): string {
   if (!nodes) return ''
   let out = ''
@@ -323,7 +355,7 @@ export interface MindMapNodeData {
   children?: MindMapNodeData[]
 }
 
-function isMeaningfulOutlineNode(node: PMNode): boolean {
+export function isMeaningfulOutlineNode(node: PMNode): boolean {
   const kind = (node.attrs?.kind as OutlineKind) || 'text'
   if (kind !== 'text' && kind !== 'quote') return true
   if (bodyPlainText(node).trim()) return true

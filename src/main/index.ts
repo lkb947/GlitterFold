@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ExportFormat, MubuStartParams, PMDoc } from '../shared/types'
+import type { ExportFormat, MergeDocumentsInput, MubuStartParams, PMDoc } from '../shared/types'
 import {
   closeDatabase,
   createDiary,
@@ -11,6 +11,7 @@ import {
   getDatabase,
   getDocument,
   initDatabase,
+  mergeDocuments,
   moveFolder,
   purgeDocument,
   purgeFolder,
@@ -165,6 +166,7 @@ function registerIpc(): void {
   ipcMain.handle('workspace:trashDocument', (_e, id: string) => trashDocument(id))
   ipcMain.handle('workspace:restoreDocument', (_e, id: string) => restoreDocument(id))
   ipcMain.handle('workspace:purgeDocument', (_e, id: string) => purgeDocument(id))
+  ipcMain.handle('workspace:mergeDocuments', (_e, input: MergeDocumentsInput) => mergeDocuments(input))
   ipcMain.handle('workspace:search', (_e, query: string) => searchDocuments(query))
   ipcMain.handle('workspace:contentToMarkdown', (_e, content: PMDoc) => contentToEditableMarkdown(content))
   ipcMain.handle('workspace:markdownToContent', (_e, markdown: string) => markdownToEditableContent(String(markdown ?? '')))

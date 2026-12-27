@@ -7,11 +7,13 @@ import type {
   DocumentRecord,
   DocumentSource,
   FolderRecord,
+  MergeDocumentsInput,
   PMDoc,
   SaveDocumentResult,
   SearchHit
 } from '../shared/types'
 import { countOutlineNodes, createEmptyDoc, extractSearchEntries, normalizeSearch } from '../shared/outline'
+import { defaultMergedNoteTitle, mergeNoteContents } from './mergeNotes'
 import { migrateSchema } from './schema'
 import { chunkStatements, randomId, type SqlDriver, type SqlStatement, type SqlValue } from './sqlDriver'
 
@@ -517,6 +519,46 @@ export class WorkspaceRepo {
       await this.driver.run('DELETE FROM node_search WHERE doc_id = ?', [id])
       await this.driver.run('DELETE FROM documents WHERE id = ?', [id])
     })
+  }
+
+  async mergeDocuments(input: MergeDocumentsInput): Promise<DocumentRecord> {
+    const ids: string[] = []
+    for (const raw of input.documentIds ?? []) {
+      const id = String(raw ?? '').trim()
+      if (id && !ids.includes(id)) ids.push(id)
+    }
+    if (ids.length < 2) throw new Error('请至少选择两篇笔记进行合并')
+    const docs: DocumentRecord[] = []
+    for (const id of ids) {
+      const doc = await this.getDocument(id, false)
+      if (!doc || doc.deletedAt != null) throw new Error('要合并的笔记不存在或已被删除')
+      docs.push(doc)
+    }
+    let folderId: string | null
+    if (input.folderId !== undefined) {
+      folderId = input.folderId
+      if (folderId) {
+        const folder = await this.driver.get('SELECT id, deleted_at FROM folders WHERE id = ?', [folderId])
+        if (!folder || folder.deleted_at != null) throw new Error('目标文件夹不存在')
+      }
+    } else {
+      folderId = docs[0].folderId
+      if (folderId) {
+        const folder = await this.driver.get('SELECT id, deleted_at FROM folders WHERE id = ?', [folderId])
+        if (!folder || folder.deleted_at != null) folderId = null
+      }
+    }
+    const title = (input.title ?? '').trim() || defaultMergedNoteTitle(docs.map((doc) => doc.title))
+    const content = mergeNoteContents(docs.map((doc) => ({ title: doc.title, content: doc.content })))
+    const tags = normalizeTags(docs.flatMap((doc) => doc.tags))
+    let created: DocumentRecord | null = null
+    await this.tx(async () => {
+      created = await this.insertDocument({ folderId, title, content, source: 'local', tags })
+      if (input.trashSources) {
+        for (const doc of docs) await this.trashDocument(doc.id)
+      }
+    })
+    return created as unknown as DocumentRecord
   }
 
   async searchDocuments(query: string): Promise<SearchHit[]> {

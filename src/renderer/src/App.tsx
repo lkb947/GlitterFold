@@ -9,6 +9,7 @@ import { DocumentView } from './components/DocumentView'
 import { ImportModal, type ImportTab } from './components/ImportModal'
 import { SearchOverlay } from './components/SearchOverlay'
 import { SettingsModal } from './components/SettingsModal'
+import { MergeNotesModal } from './components/MergeNotesModal'
 import { DialogHost, ToastHost } from './components/Overlays'
 import { isMobilePlatform } from './platform'
 
@@ -25,6 +26,7 @@ export default function App() {
   const [importOpen, setImportOpen] = useState(false)
   const [importTab, setImportTab] = useState<ImportTab>('mubu')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [mergeOpen, setMergeOpen] = useState(false)
 
   useEffect(() => {
     void loadBootstrap()
@@ -82,12 +84,14 @@ export default function App() {
     setDrawerOpen(false)
     setImportOpen(false)
     setSettingsOpen(false)
+    setMergeOpen(false)
     setSearchOpen(true)
   }, [])
   const openImport = useCallback((tab: ImportTab = 'mubu') => {
     setDrawerOpen(false)
     setSearchOpen(false)
     setSettingsOpen(false)
+    setMergeOpen(false)
     setImportTab(tab)
     setImportOpen(true)
   }, [])
@@ -95,7 +99,15 @@ export default function App() {
     setDrawerOpen(false)
     setSearchOpen(false)
     setImportOpen(false)
+    setMergeOpen(false)
     setSettingsOpen(true)
+  }, [])
+  const openMerge = useCallback(() => {
+    setDrawerOpen(false)
+    setSearchOpen(false)
+    setImportOpen(false)
+    setSettingsOpen(false)
+    setMergeOpen(true)
   }, [])
 
   if (loading) {
@@ -129,6 +141,7 @@ export default function App() {
           onOpenSearch={openSearch}
           onOpenImport={() => openImport('mubu')}
           onOpenSettings={openSettings}
+          onOpenMerge={openMerge}
         />
       )}
 
@@ -142,6 +155,7 @@ export default function App() {
               onOpenSearch={openSearch}
               onOpenImport={() => openImport('mubu')}
               onOpenSettings={openSettings}
+              onOpenMerge={openMerge}
             />
           </div>
         </>
@@ -155,11 +169,12 @@ export default function App() {
         ) : view === 'diary' ? (
           <DiaryView onOpenImport={() => openImport('ediary')} />
         ) : (
-          <Dashboard onOpenImport={() => openImport('mubu')} onOpenSearch={openSearch} />
+          <Dashboard onOpenImport={() => openImport('mubu')} onOpenSearch={openSearch} onOpenMerge={openMerge} />
         )}
       </main>
 
       {searchOpen ? <SearchOverlay onClose={() => setSearchOpen(false)} /> : null}
+      {mergeOpen ? <MergeNotesModal onClose={() => setMergeOpen(false)} /> : null}
       {importOpen ? (
         <ImportModal
           initialTab={importTab}
