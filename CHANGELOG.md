@@ -1,5 +1,37 @@
 # 更新日志
 
+## v1.2.0 (2026-12-27)
+
+### 新增
+
+- **Android App 版**：用 Capacitor 9 封装现有 React + Tiptap 界面，数据以原生 SQLite 与文件保存在手机应用私有目录，仍然完全离线、仅本机存储
+- 移动端界面适配：顶栏 + 抽屉式侧栏；大纲编辑吸底操作条（提升、缩进、新节点、待办、备注、插图片、删除）；备注面板改为底部抽屉；Markdown 模式改为「编辑 / 预览」单栏切换；大纲节点控件（圆点、待办勾选、备注角标）改为行内布局
+- 移动端数据互通（手动备份，无后端）：
+  - 导出：完整备份 zip 与单文档 md / opml / json 通过系统分享面板保存或发送（Markdown 含本地图片时自动打包为 zip）
+  - 导入：系统文件选择器选择备份 zip 恢复，或直接导入 Markdown / OPML 文件
+- 移动端系统返回键处理：优先关闭弹窗/抽屉，再次返回回到首页，首页返回退出应用
+- 切后台 / 锁屏 / 页面隐藏前自动保存当前文档
+
+### 变更
+
+- 数据层重构为跨端核心层 `src/core`：SQL 驱动抽象（桌面 `node:sqlite`，移动端 `@capacitor-community/sqlite`）、`WorkspaceRepo`、资源服务、文档导出与备份核心；桌面端 IPC 与 `GlitterFoldApi` 接口保持不变
+- 备份 zip 读写由 adm-zip 换成纯 JS 的 fflate，保持 `glitterfold-backup` v2 的 manifest、表结构与 `assets/<sha256>.<ext>` 路径完全不变，新旧备份双向兼容
+- Markdown / OPML 解析（`richTextParsers`、文档解析）与 Markdown↔大纲转换移到 `src/core`，移动端与桌面端共用
+
+### 数据迁移方式
+
+- 电脑 → 手机：电脑端「备份与设置 → 导出完整备份」得到 `拾光折备份-日期.zip`，传到手机后在 App「导入与备份 → 从备份恢复」选择该文件
+- 手机 → 电脑：App「备份与设置 → 备份到文件」分享或保存 zip，在电脑端「从备份恢复」
+- 单文档：两端都支持导出 / 导入 Markdown、OPML、JSON
+
+### 测试与构建
+
+- 新增核心层备份兼容测试：新 zip 可被旧版 AdmZip 读取，旧版 AdmZip 生成的备份可被新代码读取并恢复；共 59 项测试全部通过
+- 新增移动端脚本：`npm run mobile:build`（Vite 构建到 `dist/mobile`）、`npm run mobile:sync`（构建并同步 Capacitor Android 工程）、`npm run mobile:apk`（同步并构建 debug APK）
+- Android 工程位于 `android/`，应用名「拾光折」、applicationId `com.glitterfold.app`、versionName `1.2.0`，图标与启动页由 `build/icon.png` 生成
+- 调试版 APK：`release/GlitterFold-Android-1.2.0-debug.apk`（约 14.8 MB，debug 签名，可直接安装体验；正式发布前需配置自己的签名 keystore 后执行 `cd android && gradlew assembleRelease`）
+- 已在 Android 模拟器完成冒烟验证：首次建库、新建文档与编辑、移动端操作条（新节点/缩进/待办）、后台强杀后数据保留、抽屉与设置、备份导出分享、桌面风格备份（含图片与日记）通过文件选择器恢复、Markdown 编辑/预览、思维导图
+
 ## v1.1.0 (2026-12-26)
 
 ### 新增

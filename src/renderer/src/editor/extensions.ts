@@ -2,6 +2,7 @@ import { mergeAttributes, Node as TiptapNode, type Editor, type NodeViewRenderer
 import type { NodeView } from '@tiptap/pm/view'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import { resolveAssetSrc } from '../lib/assetUrl'
 import StarterKit from '@tiptap/starter-kit'
 import { Underline } from '@tiptap/extension-underline'
 import { Link } from '@tiptap/extension-link'
@@ -86,7 +87,7 @@ export const ImageBlock = TiptapNode.create({
   },
   renderHTML({ node, HTMLAttributes }) {
     const attrs = node.attrs
-    const src = attrs.assetId ? `asset://local/${encodeURIComponent(String(attrs.assetId))}` : attrs.src || ''
+    const src = resolveAssetSrc(attrs.assetId ? `asset://local/${encodeURIComponent(String(attrs.assetId))}` : attrs.src || '')
     const children: any[] = []
     if (src) {
       children.push(['img', { src, alt: String(attrs.alt || attrs.caption || '图片'), loading: 'lazy' }])

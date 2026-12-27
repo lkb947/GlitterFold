@@ -320,20 +320,20 @@ export async function startMubuImport(params: MubuStartParams): Promise<ImportJo
   const asCopy = Boolean(params.asCopy)
   const baseName = (params.targetFolderName || '幕布导入').trim() || '幕布导入'
   const rootName = uniqueRootFolderName(baseName)
-  const targetRoot = createFolder(null, rootName)
+  const targetRoot = await createFolder(null, rootName)
 
   const folderMap = new Map<string, string>()
-  const materialize = (list: MubuEntry[], localParentId: string): void => {
+  const materialize = async (list: MubuEntry[], localParentId: string): Promise<void> => {
     for (const entry of list) {
       if (entry.kind === 'folder') {
         if (!neededFolders.has(entry.id)) continue
-        const local = createFolder(localParentId, entry.name)
+        const local = await createFolder(localParentId, entry.name)
         folderMap.set(entry.id, local.id)
-        materialize(entry.children ?? [], local.id)
+        await materialize(entry.children ?? [], local.id)
       }
     }
   }
-  materialize(entries, targetRoot.id)
+  await materialize(entries, targetRoot.id)
 
   const d = getDatabase()
   const jobId = `job_${randomUUID().replace(/-/g, '').slice(0, 16)}`
@@ -397,7 +397,7 @@ function desktopImageHeaders(session: MubuSession): Record<string, string> {
 
 async function downloadImageAsAsset(url: string, session: MubuSession): Promise<{ assetId: string } | null> {
   if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(url)) {
-    const asset = saveImageBase64(url)
+    const asset = await saveImageBase64(url)
     return { assetId: asset.id }
   }
   const resolved = resolveMubuResourceUrl(url)
@@ -417,7 +417,7 @@ async function downloadImageAsAsset(url: string, session: MubuSession): Promise<
     const arrayBuffer = await response.arrayBuffer()
     if (arrayBuffer.byteLength > 30 * 1024 * 1024) return null
     const buffer = Buffer.from(arrayBuffer)
-    const asset = saveImageBuffer(buffer, null, resolved)
+    const asset = await saveImageBuffer(buffer, null, resolved)
     return { assetId: asset.id }
   } catch {
     return null
@@ -486,7 +486,7 @@ async function runJob(jobId: string, control: ActiveJobControl): Promise<void> {
     const sourceName = String(item.source_name)
     try {
       if (!asCopy) {
-        const existing = findMubuDoc(sourceId)
+        const existing = await findMubuDoc(sourceId)
         if (existing) {
           updateItem(item.id, {
             status: 'skipped',
@@ -517,7 +517,7 @@ async function runJob(jobId: string, control: ActiveJobControl): Promise<void> {
       const imageWarnings = await localizeDocumentImages(normalized.content, (url) => downloadImageAsAsset(url, session))
       const warnings = [...normalized.warnings, ...imageWarnings]
 
-      const created = insertDocument({
+      const created = await insertDocument({
         folderId: item.target_folder_id ? String(item.target_folder_id) : jobRow.target_folder_id,
         title: normalized.title,
         content: normalized.content,

@@ -1,48 +1,70 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { AssetRecord } from '../shared/types'
-import { getDataDirectory, getDatabase } from './db'
+import { AssetService, assetRelativePath, detectImageType, type AssetFileStore } from '../core/assets'
+import { randomId } from '../core/sqlDriver'
+import { getDataDirectory, getDatabase, getRepo } from './db'
 
-function assetsRoot(): string {
-  return join(getDataDirectory(), 'assets')
-}
+export { detectImageType } from '../core/assets'
+export type { DetectedImage } from '../core/assets'
 
 export function assetFilePath(record: Pick<AssetRecord, 'sha256' | 'ext'>): string {
-  return join(assetsRoot(), record.sha256.slice(0, 2), `${record.sha256}.${record.ext}`)
+  return join(getDataDirectory(), assetRelativePath(record))
 }
 
-interface DetectedImage {
-  mime: string
-  ext: string
+const desktopStore: AssetFileStore = {
+  async read(record) {
+    const filePath = assetFilePath(record)
+    return existsSync(filePath) ? new Uint8Array(readFileSync(filePath)) : null
+  },
+  async write(record, bytes) {
+    const filePath = assetFilePath(record)
+    if (existsSync(filePath)) return
+    mkdirSync(dirname(filePath), { recursive: true })
+    writeFileSync(filePath, bytes)
+  }
 }
 
-export function detectImageType(buffer: Buffer, originalName?: string | null): DetectedImage | null {
-  if (!buffer || buffer.length < 4) return null
-  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
-    return { mime: 'image/png', ext: 'png' }
-  }
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mime: 'image/jpeg', ext: 'jpg' }
-  }
-  if (buffer.subarray(0, 6).toString('ascii') === 'GIF87a' || buffer.subarray(0, 6).toString('ascii') === 'GIF89a') {
-    return { mime: 'image/gif', ext: 'gif' }
-  }
-  if (
-    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return { mime: 'image/webp', ext: 'webp' }
-  }
-  if (buffer[0] === 0x42 && buffer[1] === 0x4d) {
-    return { mime: 'image/bmp', ext: 'bmp' }
-  }
-  const ext = (originalName ? extname(originalName) : '').toLowerCase()
-  if (ext === '.svg') return null
-  return null
+function service(): AssetService {
+  return new AssetService({
+    repo: getRepo(),
+    store: desktopStore,
+    sha256: async (bytes) => createHash('sha256').update(bytes).digest('hex')
+  })
 }
 
-function rowToAsset(row: any): AssetRecord {
+export async function getAsset(id: string): Promise<AssetRecord | null> {
+  return service().getAsset(id)
+}
+
+export async function saveImageBuffer(
+  buffer: Uint8Array,
+  originalName?: string | null,
+  sourceUrl?: string | null
+): Promise<AssetRecord> {
+  return service().saveImageBuffer(buffer, originalName, sourceUrl)
+}
+
+export async function saveImageFile(filePath: string): Promise<AssetRecord> {
+  const buffer = readFileSync(filePath)
+  return service().saveImageBuffer(new Uint8Array(buffer), filePath.split(/[\\/]/).pop() ?? null, null)
+}
+
+export async function saveImageBase64(base64: string, originalName?: string): Promise<AssetRecord> {
+  const cleaned = base64.replace(/^data:[^;]+;base64,/, '')
+  const bytes = new Uint8Array(Buffer.from(cleaned, 'base64'))
+  return service().saveImageBuffer(bytes, originalName ?? null, null)
+}
+
+export async function ensureAssetFileCopy(record: { sha256: string; ext: string }, buffer: Uint8Array): Promise<void> {
+  await desktopStore.write(record, buffer)
+}
+
+// ---------------------------------------------------------------- 桌面导入器专用同步路径
+// 导入器整体为同步解析流程（图片解析回调同步），直接走 node:sqlite 与本地文件
+
+function rowToAssetRecord(row: any): AssetRecord {
   return {
     id: String(row.id),
     sha256: String(row.sha256),
@@ -54,27 +76,15 @@ function rowToAsset(row: any): AssetRecord {
   }
 }
 
-export function getAsset(id: string): AssetRecord | null {
-  const row = getDatabase().prepare('SELECT * FROM assets WHERE id = ?').get(id) as any
-  return row ? rowToAsset(row) : null
-}
-
-export function saveImageBuffer(
-  buffer: Buffer,
-  originalName?: string | null,
-  sourceUrl?: string | null
-): AssetRecord {
+function saveImageBufferSync(buffer: Uint8Array, originalName?: string | null, sourceUrl?: string | null): AssetRecord {
   const detected = detectImageType(buffer, originalName)
-  if (!detected) {
-    throw new Error('仅支持 PNG、JPG、GIF、WebP、BMP 图片（不支持 SVG）')
-  }
+  if (!detected) throw new Error('仅支持 PNG、JPG、GIF、WebP、BMP 图片（不支持 SVG）')
   const sha256 = createHash('sha256').update(buffer).digest('hex')
-  const existing = getDatabase().prepare('SELECT * FROM assets WHERE sha256 = ?').get(sha256) as any
-  if (existing) return rowToAsset(existing)
-
-  const id = `a_${randomUUID().replace(/-/g, '').slice(0, 16)}`
+  const d = getDatabase()
+  const existing = d.prepare('SELECT * FROM assets WHERE sha256 = ?').get(sha256) as any
+  if (existing) return rowToAssetRecord(existing)
   const record: AssetRecord = {
-    id,
+    id: randomId('a'),
     sha256,
     mime: detected.mime,
     ext: detected.ext,
@@ -83,32 +93,26 @@ export function saveImageBuffer(
     createdAt: Date.now()
   }
   const filePath = assetFilePath(record)
-  mkdirSync(join(assetsRoot(), sha256.slice(0, 2)), { recursive: true })
-  if (!existsSync(filePath)) writeFileSync(filePath, buffer)
-  getDatabase()
-    .prepare(
-      'INSERT INTO assets(id, sha256, mime, ext, bytes, original_name, source_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    )
-    .run(id, sha256, record.mime, record.ext, record.bytes, record.originalName, sourceUrl ?? null, record.createdAt)
+  if (!existsSync(filePath)) {
+    mkdirSync(dirname(filePath), { recursive: true })
+    writeFileSync(filePath, buffer)
+  }
+  d.prepare(
+    'INSERT INTO assets(id, sha256, mime, ext, bytes, original_name, source_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(record.id, sha256, record.mime, record.ext, record.bytes, record.originalName, sourceUrl ?? null, record.createdAt)
   return record
 }
 
-export function saveImageFile(filePath: string): AssetRecord {
+export function saveImageBufferRaw(buffer: Uint8Array, originalName?: string | null, sourceUrl?: string | null): AssetRecord {
+  return saveImageBufferSync(buffer, originalName, sourceUrl)
+}
+
+export function saveImageFileRaw(filePath: string): AssetRecord {
   const buffer = readFileSync(filePath)
-  return saveImageBuffer(buffer, filePath.split(/[\\/]/).pop() ?? null, null)
+  return saveImageBufferSync(new Uint8Array(buffer), filePath.split(/[\\/]/).pop() ?? null, null)
 }
 
-export function saveImageBase64(base64: string, originalName?: string): AssetRecord {
+export function saveImageBase64Raw(base64: string, originalName?: string): AssetRecord {
   const cleaned = base64.replace(/^data:[^;]+;base64,/, '')
-  const buffer = Buffer.from(cleaned, 'base64')
-  return saveImageBuffer(buffer, originalName ?? null, null)
+  return saveImageBufferSync(new Uint8Array(Buffer.from(cleaned, 'base64')), originalName ?? null, null)
 }
-
-export function ensureAssetFileCopy(record: { sha256: string; ext: string }, buffer: Buffer): string {
-  const filePath = join(assetsRoot(), record.sha256.slice(0, 2), `${record.sha256}.${record.ext}`)
-  mkdirSync(join(assetsRoot(), record.sha256.slice(0, 2)), { recursive: true })
-  if (!existsSync(filePath)) writeFileSync(filePath, buffer)
-  return filePath
-}
-
-

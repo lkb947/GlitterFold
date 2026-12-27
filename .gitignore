@@ -37,3 +37,8 @@ tests/electron-check.cjs
 # 个人数据：eDiary 日记本，避免误提交
 *.edf
 *.edf.bak
+
+# 移动端签名凭据（构建产物与环境文件见 android/.gitignore）
+android/keystore.properties
+*.jks
+*.keystore

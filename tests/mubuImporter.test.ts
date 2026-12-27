@@ -81,7 +81,7 @@ beforeAll(async () => {
     Buffer.from(JSON.stringify({ id: 7, '|u': 'fake-session-token-1234567890', _rev: '2-a', '|i': '测试用户' }))
   )
   process.env.MUBU_DATA_ROOT = mubuRoot
-  initDatabase(join(root, 'data'))
+  await initDatabase(join(root, 'data'))
 
   server = createServer(async (req, res) => {
     const chunks: Buffer[] = []
@@ -215,11 +215,11 @@ describe('幕布导入任务编排', () => {
     expect(done).toMatchObject({ total: 3, succeeded: 3, skipped: 0, failed: 0 })
     expect(done.targetFolderName).toBe('幕布导入')
 
-    const d1 = findMubuDoc('d1')
+    const d1 = await findMubuDoc('d1')
     expect(d1?.title).toBe('子文档')
     expect(d1?.folderId).not.toBe(done.targetFolderId)
     expect(d1?.folderId).toBeTruthy()
-    const doc = getDocument(d1!.id, false)!
+    const doc = (await getDocument(d1!.id, false))!
     // id=root 的根节点作为文档标题被剥离，剩余顶层即原根节点的子节点
     const nodes = doc.content.content ?? []
     expect(nodes).toHaveLength(2)
@@ -230,17 +230,17 @@ describe('幕布导入任务编排', () => {
     expect(imageNode.attrs?.kind).toBe('image')
     const assetId = getOutlineBody(imageNode)?.attrs?.assetId as string
     expect(assetId).toBeTruthy()
-    const asset = getAsset(assetId)
+    const asset = await getAsset(assetId)
     expect(asset?.mime).toBe('image/png')
     expect(existsSync(assetFilePath(asset!))).toBe(true)
 
-    const rootDoc = findMubuDoc('d_root')
+    const rootDoc = await findMubuDoc('d_root')
     expect(rootDoc?.folderId).toBe(done.targetFolderId)
   })
 
   it('重复导入跳过已存在文档，不覆盖本地编辑', async () => {
-    const existing = findMubuDoc('d1')!
-    const doc = getDocument(existing.id, false)!
+    const existing = (await findMubuDoc('d1'))!
+    const doc = (await getDocument(existing.id, false))!
     const edited = {
       ...doc.content,
       content: [
@@ -251,7 +251,7 @@ describe('幕布导入任务编排', () => {
         }
       ]
     }
-    saveDocument(existing.id, edited, '本地改过的标题')
+    await saveDocument(existing.id, edited, '本地改过的标题')
 
     const job = await startMubuImport({
       selectedFolderIds: ['f1'],
@@ -261,13 +261,13 @@ describe('幕布导入任务编排', () => {
     const done = await waitForJob(job.id, (j) => j.status === 'completed' || j.status === 'failed')
     expect(done).toMatchObject({ total: 3, succeeded: 0, skipped: 3, failed: 0 })
     expect(done.targetFolderName).toBe('幕布导入 (2)')
-    const after = getDocument(existing.id, false)!
+    const after = (await getDocument(existing.id, false))!
     expect(after.title).toBe('本地改过的标题')
     expect(plainTextFromInline(getOutlineBody(after.content.content![0])?.content)).toBe('我在拾光折里改过')
   })
 
   it('副本模式允许再次导入同一篇文档', async () => {
-    const before = findMubuDoc('d2')
+    const before = await findMubuDoc('d2')
     const job = await startMubuImport({
       selectedFolderIds: [],
       selectedDocIds: ['d2'],
@@ -277,7 +277,7 @@ describe('幕布导入任务编排', () => {
     const done = await waitForJob(job.id, (j) => j.status === 'completed' || j.status === 'failed')
     expect(done).toMatchObject({ total: 1, succeeded: 1, skipped: 0, failed: 0 })
     const localId = done.items[0].localDocId!
-    const copy = getDocument(localId, false)!
+    const copy = (await getDocument(localId, false))!
     expect(copy.mubuDocId).toBeNull()
     expect(copy.title).toBe('第二篇')
     // 副本在镜像出来的「工作」文件夹中

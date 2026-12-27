@@ -18,10 +18,10 @@ const root = join(process.cwd(), 'tests', '.tmp-unit-files')
 const dataDir = join(root, 'data')
 const filesDir = join(root, 'files')
 
-beforeAll(() => {
+beforeAll(async () => {
   rmSync(root, { recursive: true, force: true })
   mkdirSync(filesDir, { recursive: true })
-  initDatabase(dataDir)
+  await initDatabase(dataDir)
 })
 
 afterAll(() => {
@@ -107,18 +107,18 @@ console.log('hello')
 })
 
 describe('官方导出文件批量导入', () => {
-  it('一次导入多个文件、生成报告并写入数据库', () => {
+  it('一次导入多个文件、生成报告并写入数据库', async () => {
     const opmlPath = join(filesDir, 'a.opml')
     const mdPath = join(filesDir, 'b.md')
     writeFileSync(opmlPath, '<opml version="2.0"><body><outline text="OPML 标题"><outline text="条目"/></outline></body></opml>', 'utf8')
     writeFileSync(mdPath, '# MD 标题\n\n- 第一点\n  - 子点\n', 'utf8')
-    const report = importExportFiles([opmlPath, mdPath])
+    const report = await importExportFiles([opmlPath, mdPath])
     expect(report?.job.provider).toBe('files')
     expect(report?.job.status).toBe('completed')
     expect(report?.job.succeeded).toBe(2)
     expect(report?.job.failed).toBe(0)
     expect(report?.firstDocId).toBeTruthy()
-    const doc = getDocument(report!.firstDocId!, false)
+    const doc = await getDocument(report!.firstDocId!, false)
     expect(doc?.title).toBe('OPML 标题')
     expect(doc?.source).toBe('file')
     expect(readFileSync(opmlPath, 'utf8')).toContain('OPML 标题')

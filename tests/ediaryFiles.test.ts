@@ -12,15 +12,15 @@ const onePixelPng = Buffer.from(
   'base64'
 )
 
-function allDocs() {
-  return getBootstrap({ backupDir: join(root, 'backups'), lastBackupAt: null, appVersion: 'test' }).documents
+async function allDocs() {
+  return (await getBootstrap({ backupDir: join(root, 'backups'), lastBackupAt: null, appVersion: 'test' })).documents
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   rmSync(root, { recursive: true, force: true })
   mkdirSync(join(exportRoot, '工作'), { recursive: true })
   mkdirSync(dataDir, { recursive: true })
-  initDatabase(dataDir)
+  await initDatabase(dataDir)
 
   writeFileSync(
     join(exportRoot, '2025-01-01-新年计划.md'),
@@ -70,7 +70,7 @@ describe('ediaryFiles', () => {
     expect(job.failed).toBe(0)
     expect(job.targetFolderName).toMatch(/^eDiary 导入/)
 
-    const docs = allDocs()
+    const docs = await allDocs()
     const byTitle = (title: string) => docs.find((d) => d.title === title)
 
     const newYear = byTitle('新年计划')
@@ -78,7 +78,7 @@ describe('ediaryFiles', () => {
     expect(newYear!.kind).toBe('diary')
     expect(newYear!.diaryDate).toBe('2025-01-01')
     expect(newYear!.source).toBe('ediary')
-    const newYearDoc = getDocument(newYear!.id, false)!
+    const newYearDoc = (await getDocument(newYear!.id, false))!
     const kinds = (newYearDoc.content.content ?? []).map((n) => n.attrs?.kind)
     expect(kinds).toContain('table')
     expect(kinds).toContain('quote')
@@ -92,7 +92,7 @@ describe('ediaryFiles', () => {
     expect(weekly!.diaryDate).toBe('2025-02-03')
     expect(weekly!.folderId).toBeNull()
     expect(weekly!.diaryGroup).toBe('工作')
-    const weeklyDoc = getDocument(weekly!.id, false)!
+    const weeklyDoc = (await getDocument(weekly!.id, false))!
     const imageNode = (weeklyDoc.content.content ?? []).find((n) => n.attrs?.kind === 'image')
     expect(imageNode).toBeTruthy()
     expect(imageNode!.content?.[0]?.attrs?.assetId).toBeTruthy()
@@ -101,7 +101,7 @@ describe('ediaryFiles', () => {
     expect(travel).toBeTruthy()
     expect(travel!.kind).toBe('diary')
     expect(travel!.diaryDate).toBe('2024-05-01')
-    const travelDoc = getDocument(travel!.id, false)!
+    const travelDoc = (await getDocument(travel!.id, false))!
     const nodes = travelDoc.content.content ?? []
     const hasBold = nodes.some((n) =>
       (n.content?.[0]?.content ?? []).some((t) => t.marks?.some((m) => m.type === 'bold'))
@@ -120,11 +120,11 @@ describe('ediaryFiles', () => {
 
     const gbkDoc = byTitle('旧记录')
     expect(gbkDoc).toBeTruthy()
-    const gbkContent = getDocument(gbkDoc!.id, false)!
+    const gbkContent = (await getDocument(gbkDoc!.id, false))!
     expect(JSON.stringify(gbkContent.content)).toContain('中文测试')
 
     const utf16Doc = byTitle('utf16')
-    const utf16Content = getDocument(utf16Doc!.id, false)!
+    const utf16Content = (await getDocument(utf16Doc!.id, false))!
     expect(JSON.stringify(utf16Content.content)).toContain('第一行')
     expect(JSON.stringify(utf16Content.content)).toContain('第二行')
 
@@ -132,7 +132,7 @@ describe('ediaryFiles', () => {
     expect(rtf).toBeTruthy()
     expect(rtf!.kind).toBe('diary')
     expect(rtf!.diaryDate).toBe('2025-03-08')
-    const rtfContent = getDocument(rtf!.id, false)!
+    const rtfContent = (await getDocument(rtf!.id, false))!
     expect(JSON.stringify(rtfContent.content)).toContain('Hello 中文')
     expect(JSON.stringify(rtfContent.content)).toContain('Second line')
     expect(

@@ -3,7 +3,7 @@ import { basename, dirname, extname, join, relative } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { FileImportReport, PMDoc } from '../../shared/types'
 import { createFolder, getDatabase, insertDocument } from '../db'
-import { saveImageBuffer, saveImageFile } from '../assets'
+import { saveImageBufferRaw, saveImageFileRaw } from '../assets'
 import { uniqueRootFolderName } from './fileImporter'
 import { getImportJob } from './mubuImporter'
 import {
@@ -67,7 +67,7 @@ function buildImageResolver(fileDir: string, warnings: string[]): ImageResolver 
       try {
         const m = /^data:([^;]+);base64,(.*)$/i.exec(raw)
         if (!m) return null
-        const rec = saveImageBuffer(Buffer.from(m[2], 'base64'), 'embedded-image')
+        const rec = saveImageBufferRaw(Buffer.from(m[2], 'base64'), 'embedded-image')
         return { assetId: rec.id }
       } catch {
         warnings.push('内嵌图片无法解析，已忽略')
@@ -84,7 +84,7 @@ function buildImageResolver(fileDir: string, warnings: string[]): ImageResolver 
     const abs = join(fileDir, clean)
     try {
       if (existsSync(abs) && statSync(abs).isFile()) {
-        const rec = saveImageFile(abs)
+        const rec = saveImageFileRaw(abs)
         return { assetId: rec.id }
       }
     } catch {
@@ -167,7 +167,7 @@ export async function importEdiaryExports(input: { files?: string[]; folder?: st
   }
 
   const d = getDatabase()
-  const root = createFolder(null, uniqueRootFolderName('eDiary 导入'))
+  const root = await createFolder(null, uniqueRootFolderName('eDiary 导入'))
   const jobId = `job_${randomUUID().replace(/-/g, '').slice(0, 16)}`
   const now = Date.now()
   d.prepare(
@@ -180,14 +180,14 @@ export async function importEdiaryExports(input: { files?: string[]; folder?: st
      VALUES (?, ?, 'doc', ?, ?, ?, ?, ?, ?, ?)`
   )
   const folderCache = new Map<string, string>()
-  const ensureFolder = (folderPath: string[]): string => {
+  const ensureFolder = async (folderPath: string[]): Promise<string> => {
     let parent = root.id
     let key = ''
     for (const name of folderPath) {
       key = key ? `${key}/${name}` : name
       let id = folderCache.get(key)
       if (!id) {
-        id = createFolder(parent, name).id
+        id = (await createFolder(parent, name)).id
         folderCache.set(key, id)
       }
       parent = id
@@ -211,8 +211,8 @@ export async function importEdiaryExports(input: { files?: string[]; folder?: st
     }
     try {
       const parsed = parseExportFile(entry.filePath, entry.folderPath)
-      const folderId = parsed.kind === 'diary' ? null : ensureFolder(entry.folderPath)
-      const doc = insertDocument({
+      const folderId = parsed.kind === 'diary' ? null : await ensureFolder(entry.folderPath)
+      const doc = await insertDocument({
         folderId,
         title: parsed.title,
         content: parsed.content,

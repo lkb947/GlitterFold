@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Menu, Search } from 'lucide-react'
 import { useAppStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { Dashboard } from './components/Dashboard'
@@ -9,14 +10,17 @@ import { ImportModal, type ImportTab } from './components/ImportModal'
 import { SearchOverlay } from './components/SearchOverlay'
 import { SettingsModal } from './components/SettingsModal'
 import { DialogHost, ToastHost } from './components/Overlays'
+import { isMobilePlatform } from './platform'
 
 export default function App() {
+  const mobile = isMobilePlatform()
   const loading = useAppStore((s) => s.loading)
   const activeDoc = useAppStore((s) => s.activeDoc)
   const view = useAppStore((s) => s.view)
   const loadBootstrap = useAppStore((s) => s.loadBootstrap)
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('gf-sidebar-collapsed') === '1')
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importTab, setImportTab] = useState<ImportTab>('mubu')
@@ -31,12 +35,20 @@ export default function App() {
   }, [sidebarCollapsed])
 
   useEffect(() => {
+    if (!mobile) return
+    setDrawerOpen(false)
+  }, [mobile, activeDoc?.id, view])
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setImportOpen(false)
         setSettingsOpen(false)
         setSearchOpen(true)
+      }
+      if (e.key === 'Escape') {
+        setDrawerOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -47,7 +59,11 @@ export default function App() {
     const flushSync = () => {
       const state = useAppStore.getState()
       if (state.dirty && state.activeDoc) {
-        window.glitterfold.workspace.saveDocumentSync(state.activeDoc.id, state.activeDoc.content, state.activeDoc.title)
+        if (isMobilePlatform()) {
+          void state.flushSave()
+        } else {
+          window.glitterfold.workspace.saveDocumentSync(state.activeDoc.id, state.activeDoc.content, state.activeDoc.title)
+        }
       }
     }
     const onBeforeUnload = () => flushSync()
@@ -63,17 +79,20 @@ export default function App() {
   }, [])
 
   const openSearch = useCallback(() => {
+    setDrawerOpen(false)
     setImportOpen(false)
     setSettingsOpen(false)
     setSearchOpen(true)
   }, [])
   const openImport = useCallback((tab: ImportTab = 'mubu') => {
+    setDrawerOpen(false)
     setSearchOpen(false)
     setSettingsOpen(false)
     setImportTab(tab)
     setImportOpen(true)
   }, [])
   const openSettings = useCallback(() => {
+    setDrawerOpen(false)
     setSearchOpen(false)
     setImportOpen(false)
     setSettingsOpen(true)
@@ -89,15 +108,45 @@ export default function App() {
     )
   }
 
+  const topbarTitle = activeDoc ? activeDoc.title || '未命名文档' : view === 'diary' ? '日记' : view === 'trash' ? '回收站' : '拾光折'
+
   return (
-    <div className="app-shell">
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
-        onOpenSearch={openSearch}
-        onOpenImport={() => openImport('mubu')}
-        onOpenSettings={openSettings}
-      />
+    <div className={`app-shell ${mobile ? 'is-mobile' : ''}`}>
+      {mobile ? (
+        <header className="mobile-topbar">
+          <button className="icon-btn" aria-label="打开菜单" onClick={() => setDrawerOpen(true)}>
+            <Menu size={20} />
+          </button>
+          <div className="mobile-topbar-title">{topbarTitle}</div>
+          <button className="icon-btn" aria-label="搜索" onClick={openSearch}>
+            <Search size={19} />
+          </button>
+        </header>
+      ) : (
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+          onOpenSearch={openSearch}
+          onOpenImport={() => openImport('mubu')}
+          onOpenSettings={openSettings}
+        />
+      )}
+
+      {mobile ? (
+        <>
+          {drawerOpen ? <div className="mobile-drawer-backdrop" onClick={() => setDrawerOpen(false)} /> : null}
+          <div className={`mobile-drawer ${drawerOpen ? 'is-open' : ''}`} aria-hidden={!drawerOpen}>
+            <Sidebar
+              collapsed={false}
+              onToggleCollapse={() => setDrawerOpen(false)}
+              onOpenSearch={openSearch}
+              onOpenImport={() => openImport('mubu')}
+              onOpenSettings={openSettings}
+            />
+          </div>
+        </>
+      ) : null}
+
       <main className="app-main">
         {view === 'trash' ? (
           <TrashPanel />

@@ -21,11 +21,11 @@ const root = join(process.cwd(), 'tests', '.tmp-unit-diary-db')
 const dataDir = join(root, 'data')
 const backupDir = join(root, 'backups')
 
-beforeAll(() => {
+beforeAll(async () => {
   rmSync(root, { recursive: true, force: true })
   mkdirSync(dataDir, { recursive: true })
   mkdirSync(backupDir, { recursive: true })
-  initDatabase(dataDir)
+  await initDatabase(dataDir)
 })
 
 afterAll(() => {
@@ -34,38 +34,38 @@ afterAll(() => {
 })
 
 describe('diary data model', () => {
-  it('creates diary docs, normalizes tags and validates dates', () => {
-    const diary = createDiary('2025-01-01')
+  it('creates diary docs, normalizes tags and validates dates', async () => {
+    const diary = await createDiary('2025-01-01')
     expect(diary.kind).toBe('diary')
     expect(diary.diaryDate).toBe('2025-01-01')
     expect(diary.folderId).toBeNull()
     expect(diary.title).toBe('2025-01-01')
 
-    const note = createDocument(null, '普通笔记')
+    const note = await createDocument(null, '普通笔记')
     expect(note.kind).toBe('note')
     expect(note.diaryDate).toBeNull()
 
-    updateDocumentMeta(diary.id, {
+    await updateDocumentMeta(diary.id, {
       tags: [' #生活 ', '生活', '', '旅行', '旅行'],
       diaryDate: '2025-01-02',
       diaryGroup: ' 随笔 '
     })
-    const updated = getDocument(diary.id, false)!
+    const updated = (await getDocument(diary.id, false))!
     expect(updated.tags).toEqual(['生活', '旅行'])
     expect(updated.diaryDate).toBe('2025-01-02')
     expect(updated.diaryGroup).toBe('随笔')
 
-    expect(() => updateDocumentMeta(diary.id, { diaryDate: '2025-02-30' })).toThrow(/日期/)
-    expect(() => updateDocumentMeta(diary.id, { diaryDate: '2025/02/03' })).toThrow(/日期/)
+    await expect(updateDocumentMeta(diary.id, { diaryDate: '2025-02-30' })).rejects.toThrow(/日期/)
+    await expect(updateDocumentMeta(diary.id, { diaryDate: '2025/02/03' })).rejects.toThrow(/日期/)
 
-    const folder = createFolder(null, '文件夹')
-    expect(() => updateDocumentMeta(diary.id, { folderId: folder.id })).toThrow(/日记不能移动/)
-    expect(() => createDiary('bad-date')).toThrow(/日期/)
+    const folder = await createFolder(null, '文件夹')
+    await expect(updateDocumentMeta(diary.id, { folderId: folder.id })).rejects.toThrow(/日记不能移动/)
+    await expect(createDiary('bad-date')).rejects.toThrow(/日期/)
   })
 
-  it('enforces unique eDiary ids and finds docs by key', () => {
-    const folder = createFolder(null, '导入')
-    const imported = insertDocument({
+  it('enforces unique eDiary ids and finds docs by key', async () => {
+    const folder = await createFolder(null, '导入')
+    const imported = await insertDocument({
       folderId: folder.id,
       title: '导入日记',
       kind: 'diary',
@@ -76,13 +76,13 @@ describe('diary data model', () => {
       ediaryId: 'guid:entry1'
     })
     expect(imported.folderId).toBeNull()
-    expect(findEdiaryDoc('guid:entry1')?.id).toBe(imported.id)
-    expect(() =>
+    expect((await findEdiaryDoc('guid:entry1'))?.id).toBe(imported.id)
+    await expect(
       insertDocument({ folderId: null, title: '重复', source: 'ediary', ediaryId: 'guid:entry1' })
-    ).toThrow()
+    ).rejects.toThrow()
   })
 
-  it('round-trips diary fields and tags through backup v2 and clears stale import jobs', () => {
+  it('round-trips diary fields and tags through backup v2 and clears stale import jobs', async () => {
     getDatabase()
       .prepare(
         `INSERT INTO import_jobs(id, provider, status, target_folder_name, total, processed, succeeded, skipped, failed, created_at, updated_at)
@@ -90,15 +90,15 @@ describe('diary data model', () => {
       )
       .run()
     const zipPath = join(root, 'backup.zip')
-    createBackupZip(zipPath, '2.0.0')
+    await createBackupZip(zipPath, '2.0.0')
     const manifest = JSON.parse(new AdmZip(zipPath).readAsText('manifest.json'))
     expect(manifest.format).toBe('glitterfold-backup')
     expect(manifest.version).toBe(2)
 
-    const extra = createDocument(null, '备份后新增')
-    restoreBackupZip(zipPath, backupDir, '2.0.0')
+    const extra = await createDocument(null, '备份后新增')
+    await restoreBackupZip(zipPath, backupDir, '2.0.0')
 
-    const after = getBootstrap({ backupDir, lastBackupAt: null, appVersion: 'test' })
+    const after = await getBootstrap({ backupDir, lastBackupAt: null, appVersion: 'test' })
     expect(after.documents.some((d) => d.id === extra.id)).toBe(false)
     const restored = after.documents.find((d) => d.kind === 'diary' && d.diaryDate === '2024-02-03')
     expect(restored?.tags).toEqual(['标签'])
@@ -110,7 +110,7 @@ describe('diary data model', () => {
     expect(Number(jobCount.c)).toBe(0)
   })
 
-  it('rejects old backup versions, invalid folder refs and duplicate eDiary ids', () => {
+  it('rejects old backup versions, invalid folder refs and duplicate eDiary ids', async () => {
     const oldZip = new AdmZip()
     oldZip.addFile(
       'manifest.json',
@@ -120,7 +120,7 @@ describe('diary data model', () => {
     )
     const oldPath = join(root, 'old.zip')
     oldZip.writeZip(oldPath)
-    expect(() => restoreBackupZip(oldPath, backupDir, '2.0.0')).toThrow(/有效的拾光折备份/)
+    await expect(restoreBackupZip(oldPath, backupDir, '2.0.0')).rejects.toThrow(/有效的拾光折备份/)
 
     const now = Date.now()
     const docRow = (id: string, ediaryId: string) => ({
@@ -159,7 +159,7 @@ describe('diary data model', () => {
     )
     const dupPath = join(root, 'dup.zip')
     dupZip.writeZip(dupPath)
-    expect(() => restoreBackupZip(dupPath, backupDir, '2.0.0')).toThrow(/重复的 eDiary/)
+    await expect(restoreBackupZip(dupPath, backupDir, '2.0.0')).rejects.toThrow(/重复的 eDiary/)
 
     const badFolderZip = new AdmZip()
     badFolderZip.addFile(
@@ -174,6 +174,6 @@ describe('diary data model', () => {
     )
     const badFolderPath = join(root, 'bad-folder.zip')
     badFolderZip.writeZip(badFolderPath)
-    expect(() => restoreBackupZip(badFolderPath, backupDir, '2.0.0')).toThrow(/文件夹引用无效/)
+    await expect(restoreBackupZip(badFolderPath, backupDir, '2.0.0')).rejects.toThrow(/文件夹引用无效/)
   })
 })

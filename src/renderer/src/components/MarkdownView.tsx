@@ -3,6 +3,8 @@ import { marked } from 'marked'
 import { Check, Copy, FileCode2 } from 'lucide-react'
 import type { PMDoc } from '@shared/types'
 import { errorMessage, useAppStore } from '../store'
+import { resolveAssetSrc } from '../lib/assetUrl'
+import { isMobilePlatform } from '../platform'
 
 export interface MarkdownViewHandle {
   flush: () => Promise<void>
@@ -50,6 +52,11 @@ function sanitizePreviewHtml(raw: string): string {
       node = walker.nextNode()
     }
   })
+  root.querySelectorAll('img[src^="asset:"]').forEach((el) => {
+    const src = el.getAttribute('src') || ''
+    const resolved = resolveAssetSrc(src)
+    if (resolved) el.setAttribute('src', resolved)
+  })
   return root.innerHTML
 }
 
@@ -70,7 +77,9 @@ export const MarkdownView = forwardRef<MarkdownViewHandle, MarkdownViewProps>(fu
   const [text, setText] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [previewHtml, setPreviewHtml] = useState('')
+  const mobile = isMobilePlatform()
   const [copied, setCopied] = useState(false)
+  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit')
   const textRef = useRef('')
   const dirtyRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -166,14 +175,32 @@ export const MarkdownView = forwardRef<MarkdownViewHandle, MarkdownViewProps>(fu
         <div className="markdown-bar-info">
           <FileCode2 size={15} />
           <strong>Markdown 模式</strong>
-          <span>左侧编辑 · 右侧实时预览 · 修改会自动同步回大纲并保存</span>
+          <span>{mobile ? '修改会自动同步回大纲并保存' : '左侧编辑 · 右侧实时预览 · 修改会自动同步回大纲并保存'}</span>
         </div>
-        <button className="btn btn-ghost btn-small" onClick={() => void copyMarkdown()} title="复制 Markdown 原文">
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? '已复制' : '复制 Markdown'}
-        </button>
+        {mobile ? null : (
+          <button className="btn btn-ghost btn-small" onClick={() => void copyMarkdown()} title="复制 Markdown 原文">
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? '已复制' : '复制 Markdown'}
+          </button>
+        )}
       </div>
-      <div className="markdown-panes">
+      {mobile ? (
+        <div className="markdown-mobile-switch">
+          <div className="segmented">
+            <button className={mobilePane === 'edit' ? 'is-active' : ''} onClick={() => setMobilePane('edit')}>
+              编辑
+            </button>
+            <button className={mobilePane === 'preview' ? 'is-active' : ''} onClick={() => setMobilePane('preview')}>
+              预览
+            </button>
+          </div>
+          <button className="btn btn-ghost btn-small" onClick={() => void copyMarkdown()} title="复制 Markdown 原文">
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? '已复制' : '复制 Markdown'}
+          </button>
+        </div>
+      ) : null}
+      <div className={`markdown-panes ${mobile ? `mobile-${mobilePane}` : ''}`}>
         <textarea
           className="markdown-source"
           spellCheck={false}

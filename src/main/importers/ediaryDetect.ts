@@ -89,7 +89,7 @@ async function resolveStartMenuExe(): Promise<string | null> {
 
 async function candidateExePaths(): Promise<string[]> {
   const list: string[] = []
-  const remembered = getSetting('ediaryExePath')
+  const remembered = await getSetting('ediaryExePath')
   if (remembered) list.push(remembered)
   if (process.platform === 'win32') {
     const pf = process.env.ProgramFiles
@@ -117,7 +117,7 @@ async function candidateExePaths(): Promise<string[]> {
   })
 }
 
-export function edfCandidatesForExe(exePath: string): string[] {
+export async function edfCandidatesForExe(exePath: string): Promise<string[]> {
   const dir = dirname(exePath)
   const found: string[] = []
   const cfg = join(dir, 'Config.ini')
@@ -158,7 +158,7 @@ export function edfCandidatesForExe(exePath: string): string[] {
   } catch {
     // ignore unreadable data dir
   }
-  const rememberedEdf = getSetting('ediaryEdfPath')
+  const rememberedEdf = await getSetting('ediaryEdfPath')
   if (rememberedEdf && existsSync(rememberedEdf)) found.push(rememberedEdf)
   return [...new Set(found)]
 }
@@ -175,7 +175,7 @@ export async function detectEdiary(): Promise<EdiaryDetectResult> {
   }
   const exePath = candidates[0]
   const version = await readExeVersion(exePath)
-  const edfFiles = edfCandidatesForExe(exePath)
+  const edfFiles = await edfCandidatesForExe(exePath)
   if (version && versionAtLeast(parseVersion(version)) === false) {
     return {
       available: true,

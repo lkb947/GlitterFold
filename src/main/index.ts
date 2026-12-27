@@ -18,6 +18,7 @@ import {
   restoreDocument,
   restoreFolder,
   saveDocument,
+  saveDocumentSync,
   searchDocuments,
   setSetting,
   trashDocument,
@@ -129,7 +130,7 @@ function registerAssetProtocol(): void {
     try {
       const url = new URL(request.url)
       const id = decodeURIComponent(url.pathname.replace(/^\/+/, ''))
-      const asset = getAsset(id)
+      const asset = await getAsset(id)
       if (!asset) return new Response('Not found', { status: 404 })
       const filePath = assetFilePath(asset)
       if (!existsSync(filePath)) return new Response('Not found', { status: 404 })
@@ -171,7 +172,7 @@ function registerIpc(): void {
   ipcMain.on('workspace:saveSync', (event, id: string, content: PMDoc, title: string) => {
     try {
       if (typeof id === 'string' && content && typeof content === 'object') {
-        saveDocument(id, content, typeof title === 'string' ? title : '未命名文档')
+        saveDocumentSync(id, content, typeof title === 'string' ? title : '未命名文档')
         event.returnValue = true
         return
       }
@@ -192,7 +193,7 @@ function registerIpc(): void {
     if (result.canceled) return []
     const records = []
     for (const filePath of result.filePaths) {
-      records.push(saveImageFile(filePath))
+      records.push(await saveImageFile(filePath))
     }
     return records
   })
@@ -201,7 +202,7 @@ function registerIpc(): void {
   // exporter
   ipcMain.handle('exporter:exportDocument', async (_e, id: string, format: ExportFormat) => {
     if (!['md', 'opml', 'json'].includes(format)) throw new Error('不支持的导出格式')
-    const doc = getDocument(id, false)
+    const doc = await getDocument(id, false)
     if (!doc) throw new Error('文档不存在')
     const filters =
       format === 'md'
@@ -248,8 +249,8 @@ function registerIpc(): void {
       filters: [{ name: '拾光折备份', extensions: ['zip'] }]
     })
     if (result.canceled || !result.filePath) return null
-    createBackupZip(result.filePath, appVersion)
-    setSetting('lastBackupAt', String(Date.now()))
+    await createBackupZip(result.filePath, appVersion)
+    await setSetting('lastBackupAt', String(Date.now()))
     return result.filePath
   })
   ipcMain.handle('exporter:restoreBackup', async () => {
@@ -259,7 +260,7 @@ function registerIpc(): void {
       filters: [{ name: '拾光折备份', extensions: ['zip'] }]
     })
     if (result.canceled || !result.filePaths[0]) return false
-    restoreBackupZip(result.filePaths[0], backupDir, appVersion)
+    await restoreBackupZip(result.filePaths[0], backupDir, appVersion)
     return true
   })
   ipcMain.handle('exporter:openDataDir', async () => {
@@ -323,7 +324,7 @@ function registerIpc(): void {
       filters: [{ name: 'eDiary 程序', extensions: ['exe'] }]
     })
     if (result.canceled || !result.filePaths[0]) return null
-    setSetting('ediaryExePath', result.filePaths[0])
+    await setSetting('ediaryExePath', result.filePaths[0])
     return result.filePaths[0]
   })
   ipcMain.handle('importer:ediaryPickFile', async () => {
@@ -333,7 +334,7 @@ function registerIpc(): void {
       filters: [{ name: 'eDiary 日记本', extensions: ['edf'] }]
     })
     if (result.canceled || !result.filePaths[0]) return null
-    setSetting('ediaryEdfPath', result.filePaths[0])
+    await setSetting('ediaryEdfPath', result.filePaths[0])
     return result.filePaths[0]
   })
   ipcMain.handle('importer:ediaryFetchTree', (_e, params) => fetchEdiaryTree(params))
@@ -357,10 +358,10 @@ if (!gotLock) {
     }
   })
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     app.setAppUserModelId('com.glitterfold.app')
     appVersion = app.getVersion()
-    initDatabase(dataDir)
+    await initDatabase(dataDir)
     getDatabase()
     recoverInterruptedJobs()
     registerAssetProtocol()
@@ -369,11 +370,9 @@ if (!gotLock) {
     createWindow()
 
     setTimeout(() => {
-      try {
-        ensureDailyBackup(backupDir, appVersion)
-      } catch (err) {
+      void ensureDailyBackup(backupDir, appVersion).catch((err) => {
         console.error('自动备份失败：', err instanceof Error ? err.message : String(err))
-      }
+      })
     }, 1800)
 
     app.on('activate', () => {

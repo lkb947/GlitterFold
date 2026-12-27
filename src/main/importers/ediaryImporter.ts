@@ -358,7 +358,7 @@ export async function startEdiaryImport(params: EdiaryStartParams): Promise<Impo
   if (!items.length) throw new Error('选中的条目在 eDiary 日记本中不存在，请重新读取目录后再试')
 
   const d = getDatabase()
-  const root = createFolder(null, uniqueRootFolderName((params.targetFolderName || '').trim() || 'eDiary 导入'))
+  const root = await createFolder(null, uniqueRootFolderName((params.targetFolderName || '').trim() || 'eDiary 导入'))
   const jobId = `job_${randomUUID().replace(/-/g, '').slice(0, 16)}`
   const now = Date.now()
   d.prepare(
@@ -458,14 +458,14 @@ async function runEdiaryJob(jobId: string, control: ActiveJob): Promise<void> {
     for (const x of lib.diaries) rawAll.set(x.id, x)
     for (const x of lib.docs) rawAll.set(x.id, x)
     const folderCache = new Map<string, string>()
-    const ensureLocalFolder = (names: string[]): string => {
+    const ensureLocalFolder = async (names: string[]): Promise<string> => {
       let parent = targetRootId
       let key = ''
       for (const name of names) {
         key = key ? `${key}/${name}` : name
         let id = folderCache.get(key)
         if (!id) {
-          id = createFolder(parent, name).id
+          id = (await createFolder(parent, name)).id
           folderCache.set(key, id)
         }
         parent = id
@@ -488,7 +488,7 @@ async function runEdiaryJob(jobId: string, control: ActiveJob): Promise<void> {
       try {
         const key = `${fileKey}:${sourceId}`
         if (!opts.asCopy) {
-          const existing = findEdiaryDoc(key)
+          const existing = await findEdiaryDoc(key)
           if (existing) {
             d.prepare("UPDATE import_items SET status = 'skipped', error = ?, local_doc_id = ? WHERE id = ?").run(
               '已导入过，已跳过',
@@ -514,8 +514,8 @@ async function runEdiaryJob(jobId: string, control: ActiveJob): Promise<void> {
         const parentGroupPath =
           kind === 'diary' ? parentPathOf(diaryRaw, parentId) : parentPathOf(docRaw, parentId)
         const converted = convertEdiaryArticle({ ...detail, id: detail.id || sourceId }, { kind, tagNames, parentGroupPath })
-        const folderId = kind === 'diary' ? null : ensureLocalFolder(parentGroupPath)
-        const saved = insertDocument({
+        const folderId = kind === 'diary' ? null : await ensureLocalFolder(parentGroupPath)
+        const saved = await insertDocument({
           folderId,
           title: converted.title,
           content: converted.content,

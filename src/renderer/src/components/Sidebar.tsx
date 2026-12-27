@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import type { DocumentMeta, FolderRecord } from '@shared/types'
 import { errorMessage, useAppStore } from '../store'
+import { isMobilePlatform } from '../platform'
 import {
   childFolders,
   countDocsInFolderTree,
@@ -408,7 +409,7 @@ export function Sidebar({ collapsed, onToggleCollapse, onOpenSearch, onOpenImpor
         <button className="side-icon-btn" title="日记" onClick={() => void showDiary()}>
           <BookOpen size={18} />
         </button>
-        <button className="side-icon-btn side-icon-accent" title="导入幕布 / eDiary" onClick={onOpenImport}>
+        <button className="side-icon-btn side-icon-accent" title={isMobilePlatform() ? '导入与恢复备份' : '导入幕布 / eDiary'} onClick={onOpenImport}>
           <Download size={18} />
         </button>
         <div className="side-spacer" />
@@ -454,7 +455,7 @@ export function Sidebar({ collapsed, onToggleCollapse, onOpenSearch, onOpenImpor
         </button>
         <button className="action-row action-import" onClick={onOpenImport}>
           <Download size={16} />
-          <span>导入幕布 / eDiary</span>
+          <span>{isMobilePlatform() ? '导入文件 / 恢复备份' : '导入幕布 / eDiary'}</span>
         </button>
       </div>
 

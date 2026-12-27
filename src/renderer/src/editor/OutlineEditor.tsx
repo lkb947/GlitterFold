@@ -8,6 +8,9 @@ import {
   Code,
   Code2,
   Copy,
+  IndentDecrease,
+  IndentIncrease,
+  Plus,
   Highlighter,
   ImagePlus,
   Italic,
@@ -35,12 +38,15 @@ import {
   deleteActiveOutline,
   findOutlineContext,
   focusNodeById,
+  handleOutlineTab,
   insertImageBlock,
   insertParsedNodesAfterActive,
+  insertSiblingAfterActive,
   insertTableBlock,
   updateNoteById
 } from './commands'
 import { errorMessage, useAppStore } from '../store'
+import { isMobilePlatform } from '../platform'
 
 export interface ActiveNodeInfo {
   id: string
@@ -359,6 +365,7 @@ export function OutlineEditor({
   }
 
   const btn = (active: boolean) => `tool-btn ${active ? 'is-active' : ''}`
+  const mobile = isMobilePlatform()
 
   return (
     <div className={`outline-editor ${codeWrap ? 'code-wrap' : ''}`}>
@@ -573,6 +580,45 @@ export function OutlineEditor({
           <EditorContent editor={editor} />
         </div>
       </div>
+
+      {mobile ? (
+        <div
+          className="mobile-editor-bar"
+          onMouseDown={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
+          <button className="mobile-bar-btn" onClick={() => handleOutlineTab(editor.view, false)}>
+            <IndentDecrease size={18} />
+            <span>提升</span>
+          </button>
+          <button className="mobile-bar-btn" onClick={() => handleOutlineTab(editor.view, true)}>
+            <IndentIncrease size={18} />
+            <span>缩进</span>
+          </button>
+          <button className="mobile-bar-btn" onClick={() => insertSiblingAfterActive(editor.view)}>
+            <Plus size={18} />
+            <span>新节点</span>
+          </button>
+          <button className={btn(activeChecked !== null).replace('tool-btn', 'mobile-bar-btn')} onClick={() => cycleActiveTodo(editor)}>
+            <ListTodo size={18} />
+            <span>待办</span>
+          </button>
+          <button className="mobile-bar-btn" onClick={() => onRequestNoteRef.current()}>
+            <StickyNote size={18} />
+            <span>备注</span>
+          </button>
+          <button className="mobile-bar-btn" onClick={() => void pickAndInsertImages()}>
+            <ImagePlus size={18} />
+            <span>图片</span>
+          </button>
+          <button className="mobile-bar-btn mobile-bar-danger" onClick={() => deleteActiveOutline(editor)}>
+            <Trash2 size={18} />
+            <span>删除</span>
+          </button>
+        </div>
+      ) : null}
 
       <div className="editor-hint">
         <span><kbd>Enter</kbd> 新建节点</span>

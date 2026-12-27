@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Archive, Database, FolderOpen, RotateCcw, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { errorMessage, useAppStore } from '../store'
 import { formatTime } from '../lib/tree'
+import { isMobilePlatform } from '../platform'
 
 interface SettingsModalProps {
   onClose: () => void
@@ -19,6 +20,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   const resetActive = useAppStore((s) => s.resetActive)
   const loadBootstrap = useAppStore((s) => s.loadBootstrap)
   const confirmDialog = useAppStore((s) => s.confirmDialog)
+  const mobile = isMobilePlatform()
   const [busy, setBusy] = useState<string | null>(null)
 
   const aliveCount = docs.filter((d) => d.deletedAt == null).length
@@ -31,7 +33,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
       await flushSave()
       const path = await window.glitterfold.exporter.backupAll()
       if (path) {
-        toast(`备份已保存：${path}`, 'success')
+        toast(mobile ? `备份已生成：${path}（可在分享面板保存到文件或发送）` : `备份已保存：${path}`, 'success')
         await refreshMeta()
       }
     } catch (err) {
@@ -142,17 +144,23 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 <span className="info-label">最近备份</span>
                 <span>{lastBackupAt ? formatTime(lastBackupAt) : '尚无备份'}</span>
               </div>
-              <div className="info-row info-row-path">
-                <span className="info-label">数据目录</span>
-                <code title={dataDir}>{dataDir}</code>
-              </div>
-              <div className="info-row info-row-path">
-                <span className="info-label">备份目录</span>
-                <code title={backupDir}>{backupDir}</code>
-              </div>
+              {!mobile ? (
+                <>
+                  <div className="info-row info-row-path">
+                    <span className="info-label">数据目录</span>
+                    <code title={dataDir}>{dataDir}</code>
+                  </div>
+                  <div className="info-row info-row-path">
+                    <span className="info-label">备份目录</span>
+                    <code title={backupDir}>{backupDir}</code>
+                  </div>
+                </>
+              ) : null}
             </div>
             <p className="settings-hint">
-              应用每天首次启动时会自动在备份目录生成一份完整备份，并保留最近 7 份。删除的文档进入回收站；只有彻底删除后才会从数据库移除。
+              {mobile
+                ? '全部内容保存在手机应用私有目录，卸载应用会一并清除，请定期通过「备份到文件」导出备份。'
+                : '应用每天首次启动时会自动在备份目录生成一份完整备份，并保留最近 7 份。删除的文档进入回收站；只有彻底删除后才会从数据库移除。'}
             </p>
           </section>
 
@@ -163,25 +171,32 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             </h3>
             <div className="settings-actions">
               <button className="btn btn-primary" disabled={Boolean(busy)} onClick={() => void backup()}>
-                {busy === 'backup' ? '正在备份…' : '导出完整备份（.zip）'}
+                {busy === 'backup' ? '正在备份…' : mobile ? '备份到文件（.zip）' : '导出完整备份（.zip）'}
               </button>
               <button className="btn btn-soft" disabled={Boolean(busy)} onClick={() => void restore()}>
                 <RotateCcw size={15} />
                 从备份恢复
               </button>
-              <button className="btn btn-ghost" onClick={() => void openDataDir()}>
-                <FolderOpen size={15} />
-                打开数据目录
-              </button>
+              {!mobile ? (
+                <button className="btn btn-ghost" onClick={() => void openDataDir()}>
+                  <FolderOpen size={15} />
+                  打开数据目录
+                </button>
+              ) : null}
             </div>
-            <p className="settings-hint">备份包含全部文件夹、笔记、日记、标签、搜索数据与图片资源；可以拷贝到其他电脑，通过「从备份恢复」迁入。</p>
+            <p className="settings-hint">
+              {mobile
+                ? '备份包含全部文件夹、笔记、日记、标签与图片资源。把备份文件发送到电脑后，在电脑端「从备份恢复」即可迁入；电脑端导出的备份也可以在这里恢复。'
+                : '备份包含全部文件夹、笔记、日记、标签、搜索数据与图片资源；可以拷贝到其他电脑或手机，通过「从备份恢复」迁入。'}
+            </p>
           </section>
 
-          <section className="settings-section">
-            <h3>
-              <Database size={16} />
-              导入缓存与快捷键
-            </h3>
+          {!mobile ? (
+            <section className="settings-section">
+              <h3>
+                <Database size={16} />
+                导入缓存与快捷键
+              </h3>
             <div className="settings-shortcut-grid">
               <div><kbd>Enter</kbd><span>新建同级节点</span></div>
               <div><kbd>Shift Enter</kbd><span>节点内换行</span></div>
@@ -202,6 +217,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
               从幕布导入支持登录幕布账号读取，或导入官方导出的 OPML / Markdown 文件。eDiary 导入支持官方导出的 Markdown / HTML / TXT / RTF（含目录树），也支持通过 eDiary 4.4.4+ 的 MCP 只读直连 .edf 日记本；密码仅用于本次读取，不会保存。
             </p>
           </section>
+          ) : null}
         </div>
         <div className="settings-foot">
           <button className="btn btn-primary" onClick={onClose}>

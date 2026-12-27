@@ -19,6 +19,7 @@ import {
 import { errorMessage, useAppStore } from '../store'
 import { folderPath, formatTime, visibleDocs, visibleFolders } from '../lib/tree'
 import { aliveDiaryDocs, effectiveDiaryDate, formatDiaryDate, todayKey } from '../lib/diary'
+import { isMobilePlatform } from '../platform'
 
 interface DashboardProps {
   onOpenImport: () => void
@@ -26,6 +27,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
+  const mobile = isMobilePlatform()
   const docs = useAppStore((s) => s.docs)
   const folders = useAppStore((s) => s.folders)
   const openDocument = useAppStore((s) => s.openDocument)
@@ -79,7 +81,9 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
           </div>
           <h1>拾起每缕微光，折成清晰脉络。</h1>
           <p className="hero-sub">
-            用幕布式大纲整理思路，用日记留住时光，也能随时切换思维导图。所有内容只保存在这台电脑上，离线也能用。
+            {mobile
+              ? '用幕布式大纲整理思路，用日记留住时光，也能随时切换思维导图。所有内容只保存在这台手机上，离线也能用。'
+              : '用幕布式大纲整理思路，用日记留住时光，也能随时切换思维导图。所有内容只保存在这台电脑上，离线也能用。'}
           </p>
           <div className="hero-actions">
             <button className="btn btn-primary btn-lg" onClick={() => void createDoc()}>
@@ -92,7 +96,7 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
             </button>
             <button className="btn btn-soft btn-lg" onClick={onOpenImport}>
               <Download size={17} />
-              导入幕布 / eDiary
+              {mobile ? '导入 / 恢复备份' : '导入幕布 / eDiary'}
             </button>
             <button className="btn btn-ghost btn-lg" onClick={onOpenSearch}>
               <Search size={17} />
@@ -133,17 +137,20 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
               <div className="onboard-icon">
                 <Download size={22} />
               </div>
-              <h3>把幕布与 eDiary 的旧时光搬过来</h3>
+              <h3>{mobile ? '从备份或文件开始' : '把幕布与 eDiary 的旧时光搬过来'}</h3>
               <p>
-                从幕布读取文件夹和大纲，或导入 eDiary 导出的日记与文档、直连 .edf 日记本；层级、备注、日期与标签都尽量保留。
-                登录在幕布官方页面由你本人完成，拾光折不保存密码，也不把数据上传到任何服务器。
+                {mobile
+                  ? '在电脑端「备份与设置 → 立即备份」导出完整备份，发送到手机后在这里恢复，文件夹、日记、标签与图片都会一并迁入；也可以直接导入 Markdown / OPML 文件。'
+                  : '从幕布读取文件夹和大纲，或导入 eDiary 导出的日记与文档、直连 .edf 日记本；层级、备注、日期与标签都尽量保留。登录在幕布官方页面由你本人完成，拾光折不保存密码，也不把数据上传到任何服务器。'}
               </p>
               <button className="btn btn-primary" onClick={onOpenImport}>
-                开始导入
+                {mobile ? '恢复备份 / 导入文件' : '开始导入'}
                 <ArrowRight size={16} />
               </button>
               <div className="onboard-note">
-                幕布支持账号读取与 OPML / Markdown；eDiary 支持 Markdown / HTML / TXT / RTF 与 4.4.4+ 直连
+                {mobile
+                  ? '支持恢复拾光折备份（.zip）与导入 Markdown / OPML 文件'
+                  : '幕布支持账号读取与 OPML / Markdown；eDiary 支持 Markdown / HTML / TXT / RTF 与 4.4.4+ 直连'}
               </div>
             </div>
             <div className="onboard-card">
@@ -163,7 +170,11 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
                 <ListTree size={22} />
               </div>
               <h3>像幕布一样写大纲</h3>
-              <p>Enter 新建、Tab 缩进、Shift+Tab 提升、Alt+↑↓ 移动；支持折叠、拖拽、待办、备注、图片、代码块、表格与 Markdown 快捷输入。</p>
+              <p>
+                {mobile
+                  ? '支持折叠、待办、备注、图片、代码块、表格与 Markdown 快捷输入；编辑时底部操作条可缩进、提升、新建节点。'
+                  : 'Enter 新建、Tab 缩进、Shift+Tab 提升、Alt+↑↓ 移动；支持折叠、拖拽、待办、备注、图片、代码块、表格与 Markdown 快捷输入。'}
+              </p>
               <button className="btn btn-soft" onClick={() => void createDoc()}>
                 新建一篇试试
               </button>
@@ -273,6 +284,7 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
               </section>
             ) : null}
 
+            {!mobile ? (
             <section className="dash-tips">
               <div className="tip-item">
                 <kbd>Enter</kbd>
@@ -291,6 +303,7 @@ export function Dashboard({ onOpenImport, onOpenSearch }: DashboardProps) {
                 <span>侧栏「写今天的日记」随时记录，日历里点选日期也能补写</span>
               </div>
             </section>
+            ) : null}
           </>
         )}
       </div>

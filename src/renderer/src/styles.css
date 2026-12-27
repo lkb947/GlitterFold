@@ -3735,3 +3735,434 @@ kbd {
     grid-template-rows: 1fr 1fr;
   }
 }
+
+/* ================================================================ mobile app */
+/* 仅在移动端入口（mobileMain.tsx 给 html 加 .mobile 类）下生效，桌面端不受影响 */
+
+html.mobile,
+html.mobile body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.mobile body {
+  font-size: 15px;
+}
+html.mobile .app-shell {
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+}
+html.mobile .splash {
+  height: 100dvh;
+}
+html.mobile .app-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+/* 顶部栏 */
+html.mobile .mobile-topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(50px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 6px 0;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+}
+html.mobile .mobile-topbar .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+html.mobile .mobile-topbar-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 抽屉侧栏 */
+html.mobile .mobile-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  width: min(86vw, 330px);
+  transform: translateX(-104%);
+  transition: transform 0.22s ease;
+  pointer-events: none;
+  background: var(--bg-panel);
+}
+html.mobile .mobile-drawer.is-open {
+  transform: none;
+  pointer-events: auto;
+  box-shadow: 18px 0 48px rgba(20, 30, 26, 0.28);
+}
+html.mobile .mobile-drawer .sidebar {
+  width: 100%;
+  height: 100%;
+  border-right: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html.mobile .mobile-drawer .sidebar-head .icon-btn {
+  display: none;
+}
+html.mobile .mobile-drawer .action-search kbd {
+  display: none;
+}
+html.mobile .mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(20, 30, 26, 0.4);
+}
+
+/* 首页与日记 */
+html.mobile .dashboard-scroll {
+  padding: 18px 16px calc(72px + env(safe-area-inset-bottom));
+}
+html.mobile .hero h1 {
+  font-size: 26px;
+}
+html.mobile .hero-sub {
+  font-size: 14px;
+}
+html.mobile .hero-actions {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+html.mobile .hero-actions .btn-lg {
+  flex: 1 1 calc(50% - 8px);
+  justify-content: center;
+  height: 42px;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+html.mobile .hero-stats {
+  gap: 8px;
+}
+html.mobile .onboarding-grid {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+html.mobile .doc-cards {
+  grid-template-columns: 1fr;
+}
+html.mobile .today-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+}
+html.mobile .today-card-actions {
+  flex-wrap: wrap;
+}
+html.mobile .diary-scroll {
+  padding: 16px 14px calc(64px + env(safe-area-inset-bottom));
+}
+html.mobile .diary-head h1 {
+  font-size: 24px;
+}
+
+/* 文档头部 */
+html.mobile .doc-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 12px;
+}
+html.mobile .doc-breadcrumb {
+  display: none;
+}
+html.mobile .doc-title-input {
+  font-size: 19px;
+  height: 34px;
+}
+html.mobile .doc-meta {
+  display: none;
+}
+html.mobile .doc-header-actions {
+  width: 100%;
+  justify-content: space-between;
+  padding-top: 0;
+  gap: 2px;
+}
+html.mobile .segmented.view-switch {
+  flex: 1;
+  min-width: 0;
+}
+html.mobile .segmented.view-switch button {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  gap: 4px;
+  white-space: nowrap;
+}
+html.mobile .doc-header-actions > .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+html.mobile .doc-body {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 大纲编辑器 */
+html.mobile .editor-toolbar {
+  padding: 6px 10px;
+  min-height: 44px;
+  gap: 2px;
+}
+html.mobile .editor-toolbar .tool-btn {
+  width: 34px;
+  height: 34px;
+}
+html.mobile .editor-paper {
+  max-width: none;
+  padding: 12px 12px calc(28px + env(safe-area-inset-bottom));
+}
+html.mobile .gf-editor {
+  min-height: 40vh;
+}
+html.mobile .outline-node {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 3px;
+  align-items: start;
+}
+html.mobile .outline-controls {
+  position: static;
+  top: auto;
+  left: auto;
+  width: auto;
+  height: 30px;
+  padding-top: 2px;
+  justify-content: flex-start;
+  gap: 0;
+}
+html.mobile .outline-handle {
+  display: none;
+}
+html.mobile .outline-fold {
+  width: 14px;
+  height: 30px;
+}
+html.mobile .outline-bullet {
+  width: 16px;
+  height: 30px;
+}
+html.mobile .outline-checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 6px 1px 0;
+}
+html.mobile .outline-note-badge {
+  width: 22px;
+  height: 22px;
+  margin-top: 4px;
+}
+html.mobile .outline-body {
+  min-height: 30px;
+  padding: 4px 4px;
+  margin-left: -4px;
+  font-size: 16px;
+  line-height: 1.62;
+}
+html.mobile .outline-content > .outline-node {
+  margin-left: 16px;
+}
+html.mobile .outline-content > .outline-node::before {
+  left: -9px;
+}
+html.mobile .editor-hint {
+  display: none;
+}
+html.mobile .mobile-editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+html.mobile .mobile-bar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  padding: 4px;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+html.mobile .mobile-bar-btn span {
+  white-space: nowrap;
+}
+html.mobile .mobile-bar-btn.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+html.mobile .mobile-bar-danger {
+  color: var(--danger);
+}
+
+/* 备注底部抽屉 */
+html.mobile .note-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: auto;
+  max-height: 58dvh;
+  z-index: 50;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -16px 40px rgba(20, 30, 26, 0.22);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html.mobile .note-textarea {
+  font-size: 16px;
+}
+
+/* Markdown 单栏 */
+html.mobile .markdown-view {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  gap: 8px;
+}
+html.mobile .markdown-bar-info span {
+  display: none;
+}
+html.mobile .markdown-mobile-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html.mobile .markdown-mobile-switch .segmented {
+  flex: 1;
+}
+html.mobile .markdown-mobile-switch .segmented button {
+  flex: 1;
+  height: 34px;
+}
+html.mobile .markdown-panes {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+html.mobile .markdown-panes.mobile-edit .markdown-preview-wrap {
+  display: none;
+}
+html.mobile .markdown-panes.mobile-preview .markdown-source {
+  display: none;
+}
+html.mobile .markdown-source {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 12px;
+  font-size: 14px;
+}
+html.mobile .markdown-preview {
+  padding: 14px 12px 24px;
+}
+html.mobile .markdown-hint {
+  display: none;
+}
+
+/* 思维导图 */
+html.mobile .mindmap-toolbar {
+  padding: 6px 10px;
+}
+html.mobile .mindmap-view {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 弹窗 */
+html.mobile .modal-backdrop {
+  padding: 10px;
+}
+html.mobile .modal-card {
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+}
+html.mobile .dialog-card {
+  width: 100%;
+  max-width: 100%;
+}
+html.mobile .modal-header {
+  padding: 14px 12px 10px 16px;
+}
+html.mobile .settings-body {
+  padding: 2px 14px 8px;
+}
+html.mobile .search-backdrop {
+  padding-top: 6dvh;
+}
+
+/* 移动端导入面板 */
+.mobile-import-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 18px 20px;
+}
+.mobile-import-hint {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.mobile-import-btn {
+  width: 100%;
+  justify-content: center;
+}
+.mobile-import-tip {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+html.mobile .mindmap-toolbar .segmented {
+  flex-shrink: 0;
+}
+html.mobile .mindmap-toolbar .segmented button {
+  white-space: nowrap;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  gap: 4px;
+}
+html.mobile .mindmap-toolbar .btn-small {
+  white-space: nowrap;
+  flex-shrink: 0;
+  height: 32px;
+}
+html.mobile .mindmap-toolbar .tool-sep,
+html.mobile .mindmap-toolbar .tool-spacer {
+  flex-shrink: 0;
+}
